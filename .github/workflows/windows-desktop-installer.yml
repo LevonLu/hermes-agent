@@ -64,7 +64,7 @@ jobs:
         run: |
           $prepared = Get-Content '..\..\.build\desktop-job\prepared.json' -Raw | ConvertFrom-Json
           & $prepared.node node_modules/vitest/vitest.mjs run --maxWorkers=2 `
-            electron/product-identity.test.ts src/lib/nous-account.test.ts src/components/onboarding/guide.test.tsx `
+            electron/product-identity.test.ts src/lib/nous-account.test.ts src/components/onboarding/guide.test.tsx src/store/onboarding.test.ts `
             src/app/settings/providers-settings.test.tsx src/app/settings/settings-home.test.tsx src/app/settings/live-voice-access.test.tsx
 
       # The agent alone occupies several GiB. Free each staging copy before
