@@ -1,6 +1,7 @@
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { Check, Cloud, Globe, HelpCircle, Monitor, Terminal } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { selectableCardClass } from '@/lib/selectable-card'
 import { cn } from '@/lib/utils'
 import { usePortalShell } from '@/store/shell-variant'
@@ -108,7 +109,9 @@ export function GatewayModeSection({ mode, disabled, onSelect }: GatewayModeSect
     ssh: { description: g.sshDesc, hint: g.sshTrustHint, icon: Terminal, title: g.sshTitle }
   }
 
-  const render = (id: GatewayMode) => id === 'local' && window.hermesDesktop?.remoteOnlyBackend ? null : (
+  const available = (id: GatewayMode) =>
+    (id !== 'local' || !window.hermesDesktop?.remoteOnlyBackend) && (id !== 'cloud' || nousAccountEnabled())
+  const render = (id: GatewayMode) => (
     <ModeCard
       {...cards[id]}
       active={mode === id}
@@ -122,7 +125,7 @@ export function GatewayModeSection({ mode, disabled, onSelect }: GatewayModeSect
   if (redesign) {
     return (
       <SettingsGroup id={settingElementId(SETTING_IDS.gateway.connectionMode)} title={pages.gateway.connectionMode}>
-        <div className="gateway-mode-cards">{REDESIGN_MODE_ORDER.map(render)}</div>
+        <div className="gateway-mode-cards">{REDESIGN_MODE_ORDER.filter(available).map(render)}</div>
       </SettingsGroup>
     )
   }
@@ -133,7 +136,7 @@ export function GatewayModeSection({ mode, disabled, onSelect }: GatewayModeSect
         {g.modeTitle}
       </div>
       <div className="grid auto-rows-fr grid-cols-1 gap-2 sm:grid-cols-2 min-[72rem]:grid-cols-4">
-        {CLASSIC_MODE_ORDER.map(render)}
+        {CLASSIC_MODE_ORDER.filter(available).map(render)}
       </div>
     </div>
   )

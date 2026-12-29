@@ -199,21 +199,24 @@ async function agentSignIn(
   return cloud.agentAuth.signIn(url, typeof agentId === 'string' && agentId ? agentId : null)
 }
 
-/** The single-session `hermes:cloud:*` channels the renderer's `cloud` bridge rides. */
+/** Standalone keeps the `cloud` bridge callable, with no portal session or token exchange. */
 export function registerHermesCloudIpc(
   ipcMain: Pick<IpcMain, 'handle'>,
-  cloud: HermesCloudRuntime,
+  cloud: HermesCloudRuntime | null,
   deps: HermesCloudIpcDeps
 ) {
-  const session = cloud.portalSession
+  const session = cloud?.portalSession
+  const disabled = { ok: false, signedIn: false, portalBaseUrl: '' }
 
   ipcMain.handle('hermes:cloud:status', async () => ({
-    portalBaseUrl: deps.portalBaseUrl(),
-    signedIn: session.hasLivePortalSession()
+    portalBaseUrl: session ? deps.portalBaseUrl() : '',
+    signedIn: session?.hasLivePortalSession() ?? false
   }))
   // Opens the default browser; resolves when the loopback redirect lands. A Deny (or
   // login-cancel) is a clean `{ ok: false, cancelled }` that keeps an existing session.
   ipcMain.handle('hermes:cloud:login', async () => {
+    if (!session) {return disabled}
+
     const result = await session.login()
 
     return {
@@ -222,18 +225,20 @@ export function registerHermesCloudIpc(
       ...(result.cancelled ? { cancelled: true } : {})
     }
   })
-  ipcMain.handle('hermes:cloud:login-cancel', async () => ({ cancelled: session.cancelLogin() }))
+  ipcMain.handle('hermes:cloud:login-cancel', async () => ({ cancelled: session?.cancelLogin() ?? false }))
   // The pending sign-in's authorize URL, for "browser didn't open? copy link".
-  ipcMain.handle('hermes:cloud:login-url', async () => ({ url: session.pendingAuthorizeUrl() }))
+  ipcMain.handle('hermes:cloud:login-url', async () => ({ url: session?.pendingAuthorizeUrl() ?? null }))
   // Clears the desktop portal session AND every bearer it derived (no revoke endpoint).
   ipcMain.handle('hermes:cloud:logout', async () => {
+    if (!cloud) {return disabled}
+
     cloud.agentAuth.logout()
     await deps.clearLegacyPortalCookies()
 
-    return { ok: true, signedIn: session.hasLivePortalSession() }
+    return { ok: true, signedIn: cloud.portalSession.hasLivePortalSession() }
   })
-  ipcMain.handle('hermes:cloud:discover', async () => cloud.discover())
+  ipcMain.handle('hermes:cloud:discover', async () => cloud?.discover() ?? { agents: [] })
   ipcMain.handle('hermes:cloud:agent-sign-in', async (_event, dashboardUrl, agentId) =>
-    agentSignIn(cloud, deps, dashboardUrl, agentId)
+    cloud ? agentSignIn(cloud, deps, dashboardUrl, agentId) : { baseUrl: String(dashboardUrl || ''), connected: false }
   )
 }

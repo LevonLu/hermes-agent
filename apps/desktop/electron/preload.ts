@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer, webFrame, webUtils } from 'electron'
 
 import { unwrapCloudSignInIpc } from '../../shared/src/cloud-signin-ipc'
+import type productIdentity from '../product-identity.cjs'
 
 import type { DesktopDefaultProfileChange, DesktopProfileRoute } from './desktop-profile'
 import type { LaunchFacts, RemoteLaunchTarget } from './feature-flags'
@@ -68,7 +69,10 @@ ipcRenderer.on('hermes:remote-logout', (_event, id) => {
   logoutListeners.forEach(listener => listener(id))
 })
 
+declare const __HERMES_PRODUCT_IDENTITY__: typeof productIdentity
+
 contextBridge.exposeInMainWorld('hermesDesktop', {
+  nousAccountEnabled: typeof __HERMES_PRODUCT_IDENTITY__ === 'undefined' || !__HERMES_PRODUCT_IDENTITY__.standalone,
   onRemoteLogout: callback => {
     endedLogins.forEach(id => callback(id))
     logoutListeners.add(callback)

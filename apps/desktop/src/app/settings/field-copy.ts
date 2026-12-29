@@ -1,3 +1,5 @@
+import { nousAccountEnabled } from '@/lib/nous-account'
+
 export interface FieldCopyTree {
   [key: string]: string | FieldCopyTree
 }
@@ -16,6 +18,15 @@ export function schemaKeyToFieldCopyKey(schemaKey: string): string {
 
 export function fieldCopyForSchemaKey(copy: Record<string, string>, schemaKey: string): string | undefined {
   return copy[schemaKeyToFieldCopyKey(schemaKey)] ?? copy[schemaKey]
+}
+
+/** Both the schema and translated descriptions for these fields advertise Nous billing. */
+export function fieldDescriptionForSchemaKey(copy: Record<string, string>, schemaKey: string): string | undefined {
+  if (!nousAccountEnabled() && (schemaKey === 'voice.voice_chat_mode' || schemaKey === 'voice.gpt_live.model')) {
+    return ''
+  }
+
+  return fieldCopyForSchemaKey(copy, schemaKey)
 }
 
 export function defineFieldCopy(copy: FieldCopyTree): Record<string, string> {

@@ -35,6 +35,7 @@ afterEach((): void => {
   delete process.env.HERMES_DESKTOP_VARIANT
   delete process.env.HERMES_PAYLOAD_TAG
   delete process.env.HERMES_BUILD_COMMIT
+  delete process.env.DESKTOP_WINDOWS_INSTALLER
   delete process.env.HERMES_PAYLOAD_VERSION
   vi.resetModules()
 })
@@ -237,6 +238,23 @@ test.each([
     assert.deepEqual(await identityForVariant(variant), stable)
   }
 )
+
+test('standalone upgrades keep their own desktop state and have no release feed', async (): Promise<void> => {
+  const stable: ProductIdentity = await identityForVariant('bundled')
+  process.env.HERMES_BUILD_COMMIT = 'a'.repeat(40)
+  const preview: ProductIdentity = await identityForVariant('bundled')
+  process.env.DESKTOP_WINDOWS_INSTALLER = 'inno'
+  const installer: ProductIdentity = await identityForVariant('bundled')
+  assert.equal(installer.standalone, true)
+  process.env.HERMES_BUILD_COMMIT = 'b'.repeat(40)
+  assert.deepEqual(await identityForVariant('bundled'), installer)
+  assert.equal(installer.channel, null)
+  for (const other of [stable, preview]) {
+    assert.notEqual(installer.appNamePascal, other.appNamePascal)
+    assert.notEqual(installer.appId, other.appId)
+    assert.notEqual(installer.windowsExecutableName, other.windowsExecutableName)
+  }
+})
 
 test('light and bundled retain distinct OS markers from the full client', async (): Promise<void> => {
   const full: ProductIdentity = await identityForVariant(undefined)

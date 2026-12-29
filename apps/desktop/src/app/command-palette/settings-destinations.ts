@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Zap
 } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 
 import { SECTIONS } from '../settings/constants'
 import { redesignSettingsLabels, type RedesignSettingsSection } from '../settings/redesign-navigation'
@@ -165,7 +166,7 @@ export function settingsDestinationItems({
         tab
       }
     }),
-    ...DESTINATIONS.filter(entry => portal || !entry.portalOnly).map(entry => {
+    ...DESTINATIONS.filter(entry => (portal || !entry.portalOnly) && (entry.key !== 'billing' || nousAccountEnabled())).map(entry => {
       const classic = t.settings.nav[entry.key]
       const redesign = REDESIGN_SECTIONS[entry.key]
 

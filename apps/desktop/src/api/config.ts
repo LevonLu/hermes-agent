@@ -1,3 +1,4 @@
+import { nousAccountEnabled, providerAvailable } from '@/lib/nous-account'
 import type {
   AppHandoffStatus,
   CliLoginAccount,
@@ -337,6 +338,9 @@ export function listOAuthProviders(profile?: ProfileScope): Promise<OAuthProvide
   return window.hermesDesktop.api<OAuthProvidersResponse>({
     ...capabilityScoped(profile),
     path: '/api/providers/oauth'
+  }).then(result => nousAccountEnabled() ? result : {
+    ...result,
+    providers: result.providers.filter(provider => providerAvailable(provider.id))
   })
 }
 

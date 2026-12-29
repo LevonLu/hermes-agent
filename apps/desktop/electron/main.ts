@@ -5650,7 +5650,7 @@ async function buildReadinessHealthProbe(baseUrl, authMode, token) {
 // audience comes only from a portal-confirmed binding — hermesCloud.agentAuth.signIn)
 // and retry once; anything that is not that exact case surfaces unchanged.
 const waitForRemoteHermes = (remote: any, signal?: AbortSignal) =>
-  waitForRemoteBackendWithCloudCascade(remote, { waitForHermes, shouldCascade: shouldAttemptCloudBootCascade, hasLivePortalSession: () => hermesCloud.portalSession.hasLivePortalSession(), signInAgent: url => hermesCloud.agentAuth.signIn(url), log: rememberLog, errorMessage }, signal)
+  waitForRemoteBackendWithCloudCascade(remote, { waitForHermes, shouldCascade: shouldAttemptCloudBootCascade, hasLivePortalSession: () => !PRODUCT_IDENTITY.standalone && hermesCloud.portalSession.hasLivePortalSession(), signInAgent: url => hermesCloud.agentAuth.signIn(url), log: rememberLog, errorMessage }, signal)
 
 async function waitForHermes(
   baseUrl: string,
@@ -14197,7 +14197,7 @@ ipcMain.handle('hermes:connection-config:oauth-logout', (_event, rawUrl) =>
 // --- Hermes Cloud ---
 // One system-browser sign-in (client `hermes-desktop`) powers discovery and the
 // silent per-agent token exchange. See the Hermes Cloud helpers above.
-registerHermesCloudIpc(ipcMain, hermesCloud, {
+registerHermesCloudIpc(ipcMain, PRODUCT_IDENTITY.standalone ? null : hermesCloud, {
   portalBaseUrl: resolvePortalBaseUrl,
   clearLegacyPortalCookies,
   ensureAgentToken: baseUrl => nativeAccessTokenCoordinator.ensure(baseUrl)

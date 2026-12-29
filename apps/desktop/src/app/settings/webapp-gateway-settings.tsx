@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { DesktopConnectionsRegistry } from '@/global'
 import { useI18n } from '@/i18n'
 import { Check, Loader2 } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { $activeConnectionId, $connectionsRegistry, selectConnection } from '@/store/connections'
 import { notifyError } from '@/store/notifications'
 import { usePortalShell } from '@/store/shell-variant'
@@ -26,7 +27,7 @@ interface ServingHost {
 function servedMode(registry: DesktopConnectionsRegistry | null, activeId: null | string): GatewayMode {
   const kind = registry?.connections.find(connection => connection.id === activeId)?.kind
 
-  return kind && kind !== 'local' ? kind : 'local'
+  return kind && (kind !== 'cloud' || nousAccountEnabled()) ? kind : 'local'
 }
 
 /** How often the open page re-reads the saved connections, which native Desktop may change too. */

@@ -1,3 +1,5 @@
+import { isNousProvider, nousAccountEnabled } from '@/lib/nous-account'
+
 export interface SetupStatusSnapshot {
   provider_configured?: boolean
   /** Additive launch-profile fields (newer backends only; absent on older
@@ -143,12 +145,22 @@ function failedRuntimeReason(reason: string, credentialsConfigured: boolean, rou
     : reason
 }
 
+function requiresNousAccount({ runtime, setup }: RuntimeReadinessSignals, options: RuntimeReadinessOptions): boolean {
+  const provider = runtime?.provider || options.requestedProvider || setup?.inference_provider
+
+  return !nousAccountEnabled() && (isNousProvider(provider) || (runtime ?? setup)?.free_tier_route === true)
+}
+
 export function interpretRuntimeReadiness(
   signals: RuntimeReadinessSignals,
   options: RuntimeReadinessOptions = {}
 ): RuntimeReadinessResult {
   const defaultReason = options.defaultReason ?? DEFAULT_NOT_READY_REASON
   const unknownReady = options.unknownReady ?? false
+
+  if (requiresNousAccount(signals, options)) {
+    return { checksDisagree: false, ready: false, reason: defaultReason, source: 'runtime_check' }
+  }
 
   const setupConfigured =
     typeof signals.setup?.provider_configured === 'boolean' ? Boolean(signals.setup.provider_configured) : undefined

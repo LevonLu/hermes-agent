@@ -5,6 +5,7 @@ import { StatusLabel } from '@/app/redesign/status-label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { type Translations, useI18n } from '@/i18n'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import {
   engineKeyRoute,
   fetchVoiceLiveStatus,
@@ -52,7 +53,7 @@ function liveCredentialChain(auth: LiveAuthMode, held: HeldCredentials): LiveCre
 
   const holds: Record<LiveCredentialKind, boolean> = {
     api_key: held.apiKey,
-    nous: held.nous === true,
+    nous: nousAccountEnabled() && held.nous === true,
     subscription: held.subscription
   }
 
@@ -142,7 +143,9 @@ export function LiveVoiceAccess({ authFor, onAuthChange, profile }: LiveVoiceAcc
       {engines.some(mode => status.engines[mode]?.available) ? null : (
         <p className="text-muted-foreground text-xs">{kinds.howToLive}</p>
       )}
-      <p className="text-muted-foreground text-xs">{c.voiceAccessDescription}</p>
+      <p className="text-muted-foreground text-xs">
+        {nousAccountEnabled() ? c.voiceAccessDescription : c.voiceAccessAuto}
+      </p>
       {engines.map(mode => (
         <EngineAccessRow
           authFor={authFor}
@@ -269,7 +272,7 @@ function EngineAccessRow({
   const auth: LiveAuthMode = (LIVE_AUTH_MODES as readonly unknown[]).includes(raw) ? (raw as LiveAuthMode) : 'auto'
   // `nous` is offered only where the Nous tool gateway serves the engine AND the backend knows it
   // (it reports `credentials.nous`): an older backend would read a saved `nous` as `auto`.
-  const nousRoute = Boolean(signIn?.nous) && typeof held.nous === 'boolean'
+  const nousRoute = nousAccountEnabled() && Boolean(signIn?.nous) && typeof held.nous === 'boolean'
   const authModes = LIVE_AUTH_MODES.filter(value => value !== 'nous' || nousRoute)
   const authLabels = authModeLabels(c, vendor, nousRoute)
   const badge = readinessLabel(kinds, ready, nousRoute && nextLiveCredential(auth, held) === 'nous')

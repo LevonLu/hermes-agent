@@ -18,6 +18,7 @@ import type { DesktopCloudAgent } from '@/global'
 import { useI18n } from '@/i18n'
 import { PORTAL_AGENTS_URL } from '@/lib/hermes-cloud-agents'
 import { ChevronDown, Cloud, ExternalLink, Loader2, RefreshCw, Search } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { cn } from '@/lib/utils'
 
 import { lightSetupCopy } from './light-setup-copy'
@@ -296,6 +297,10 @@ interface PortalConnectProps {
 export function LightPortalConnect({ children, disabled, onApplied }: PortalConnectProps) {
   const { t } = useI18n()
   const portal = usePortalSetup(onApplied)
+
+  if (!nousAccountEnabled()) {
+    return <>{children}</>
+  }
 
   return (
     <div className="grid min-w-0 grid-cols-1 gap-3">

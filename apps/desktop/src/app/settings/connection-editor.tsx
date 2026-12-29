@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useI18n } from '@/i18n'
 import { Loader2 } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 
 import { useCloudMachinesCopy } from './cloud-machines-copy'
 import type { CloudMachinesLoad } from './cloud-machines-state'
@@ -40,7 +41,9 @@ function availableKinds(editor: EditorState, locked: boolean, remoteOnly = false
     return [editor.kind]
   }
 
-  return remoteOnly ? ['cloud', 'remote', 'ssh'] : ['local', 'cloud', 'remote', 'ssh']
+  const kinds: EditorState['kind'][] = remoteOnly ? ['cloud', 'remote', 'ssh'] : ['local', 'cloud', 'remote', 'ssh']
+
+  return kinds.filter(kind => kind !== 'cloud' || nousAccountEnabled())
 }
 
 /** The add/edit form for one saved connection: kind, name, endpoint and auth, headers, SSH host. */

@@ -10,6 +10,7 @@ import { HOVERABLE_TIP_DELAY_MS, Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { openExternalLink } from '@/lib/external-link'
 import { X } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { relativeTime } from '@/lib/time'
 import { $backendUpdateWait } from '@/store/backend-update-wait'
 import { $checkInReopenable, reopenCheckIn } from '@/store/check-in'
@@ -717,10 +718,12 @@ function MobileAppCard({ close, unseen }: TrayCardProps) {
   const route = useStore($mobileAppRoute)
   // A boolean, not the descriptor: window state (fullscreen, maximize) rides on it too.
   const cloudApplies = cloudMoveApplies(connection)
-  const offerCloud = mobileAppPaidHere(plan, route, connection)
+  const offerCloud = nousAccountEnabled() && mobileAppPaidHere(plan, route, connection)
 
   useEffect(() => {
-    void checkMobileAppPaidPlan({ fetchSubscriptionState: api.fetchSubscriptionState })
+    if (nousAccountEnabled()) {
+      void checkMobileAppPaidPlan({ fetchSubscriptionState: api.fetchSubscriptionState })
+    }
   }, [api, cloudApplies, epoch, freeTierRoute, route])
 
   return (

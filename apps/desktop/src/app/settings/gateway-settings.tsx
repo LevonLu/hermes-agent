@@ -14,6 +14,7 @@ import { useI18n } from '@/i18n'
 import { reestablishCloudAgentSession } from '@/lib/cloud-agent-session'
 import { hostHas } from '@/lib/host-capabilities'
 import { AlertCircle, FileText, Globe, Loader2 } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { coerceRemoteUrlScheme } from '@/lib/remote-url'
 import { cn } from '@/lib/utils'
 import {
@@ -103,6 +104,16 @@ export function normalizeGatewaySettingsState(
 
   if (remoteOnly && state.mode === 'local') {
     state.mode = 'cloud'
+  }
+
+  // A saved Cloud URL must not seed or probe a self-hosted connection draft.
+  if (!nousAccountEnabled() && state.mode === 'cloud') {
+    return {
+      ...EMPTY_STATE,
+      mode: remoteOnly ? 'remote' : 'local',
+      envOverride: state.envOverride,
+      secureTokenStorage: state.secureTokenStorage
+    }
   }
 
   return state

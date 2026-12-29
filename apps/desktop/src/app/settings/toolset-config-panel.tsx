@@ -18,6 +18,7 @@ import {
 } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { Check, Loader2, Save, Terminal } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { cn } from '@/lib/utils'
 import { upsertDesktopActionTask } from '@/store/activity'
 import { confirm } from '@/store/confirm'
@@ -32,7 +33,7 @@ import type {
 } from '@/types/hermes'
 
 import { EnvVarActionsMenu, EnvVarActionsTrigger, EnvVarContextMenu } from './env-var-actions-menu'
-import { prettyName } from './helpers'
+import { prettyName, toolProviderAvailable } from './helpers'
 import { Pill } from './primitives'
 import { type SettingsOwner, useSettingsOwner } from './profile-scope'
 import { ToolsetPostSetupAction, useToolsetOAuth } from './toolset-oauth'
@@ -643,7 +644,7 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange, profile }: Too
     void refresh()
   }, [refresh])
 
-  const providers = useMemo(() => cfg?.providers ?? [], [cfg])
+  const providers = useMemo(() => cfg?.providers.filter(toolProviderAvailable) ?? [], [cfg])
 
   // Default the expanded provider to the one actually active in config
   // (`is_active` / `cfg.active_provider`, mirroring the CLI picker), then the
@@ -668,6 +669,21 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange, profile }: Too
     providerChoiceClaimedRef.current = true
     setExpandedProvider(selected.name)
   }, [expandedProvider, providers, envState, cfg])
+
+  function notifyMissingAccount(provider: ToolProvider) {
+    if (!nousAccountEnabled()) {
+      notify({ kind: 'warning', message: copy.failedSelect(provider.name) })
+
+      return
+    }
+
+    notify({
+      kind: 'warning',
+      title: copy.nousAuthNeededTitle,
+      message: copy.nousAuthNeededMessage(provider.name),
+      action: { label: copy.nousAuthSignIn, onClick: () => void signInWithOAuth('nous') }
+    })
+  }
 
   async function handleSelect(provider: ToolProvider) {
     if (selecting !== null) {
@@ -697,12 +713,7 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange, profile }: Too
         // keys are written but the backend won't activate until the user
         // signs in (the CLI runs this gate inline; the GUI surfaces it as a
         // sign-in action). Reuses the existing Nous Portal device-code flow.
-        notify({
-          kind: 'warning',
-          title: copy.nousAuthNeededTitle,
-          message: copy.nousAuthNeededMessage(provider.name),
-          action: { label: copy.nousAuthSignIn, onClick: () => void signInWithOAuth('nous') }
-        })
+        notifyMissingAccount(provider)
 
         return
       }
@@ -729,12 +740,7 @@ export function ToolsetConfigPanel({ toolset, onConfiguredChange, profile }: Too
       const result = await selectToolsetProvider(toolset, provider.name, capability, profile)
 
       if (result.needs_nous_auth) {
-        notify({
-          kind: 'warning',
-          title: copy.nousAuthNeededTitle,
-          message: copy.nousAuthNeededMessage(provider.name),
-          action: { label: copy.nousAuthSignIn, onClick: () => void signInWithOAuth('nous') }
-        })
+        notifyMissingAccount(provider)
         await refresh()
 
         return

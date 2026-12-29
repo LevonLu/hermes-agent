@@ -100,6 +100,10 @@ class BuildRequest:
     channel_request: dict | None = None
     release_epoch: int | None = None
 
+    def __post_init__(self) -> None:
+        if self.variant == "standalone" and (self.target != "win32-x64" or self.tag or self.channel_request):
+            raise ValueError("Standalone packaging requires a Windows x64 commit build")
+
     @classmethod
     def create(cls, source: Path, *, tag: str | None, commit: str | None, variant: str,
                work: Path, cache: Path, bundle_env: dict[str, str | None],
@@ -123,7 +127,7 @@ class BuildRequest:
         # A canary builds the Store package as stable does (it runs every lane); it never submits it.
         if variant == "store" and (commit or not tag or channel_for_tag(tag) not in ("stable", "canary")):
             raise ValueError("Store packaging requires a stable release tag")
-        if variant not in {"bundled", "store", "light"}:
+        if variant not in {"bundled", "store", "light", "standalone"}:
             raise ValueError("invalid desktop variant")
         if bool(tag) == bool(commit):
             raise ValueError("exactly one of --tag or --commit is required")

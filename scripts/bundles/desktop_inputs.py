@@ -49,9 +49,13 @@ def identity_environment(request: BuildRequest, variant: str, inherited: Mapping
         raise ValueError("channel builds currently support only the bundled variant")
     env = dict(inherited)
     env.update(CI="true", PYTHONUTF8="1", GITHUB_SHA=request.commit,
-               HERMES_DESKTOP_VARIANT=variant,
+               HERMES_DESKTOP_VARIANT="bundled" if variant == "standalone" else variant,
                HERMES_PAYLOAD_VERSION=request.version,
                HERMES_BUNDLE_ENV_JSON=json.dumps(request.bundle_env, sort_keys=True))
+    # Inno upgrades share one desktop identity. The commit still owns provenance and update policy.
+    env.pop("DESKTOP_WINDOWS_INSTALLER", None)
+    if variant == "standalone":
+        env["DESKTOP_WINDOWS_INSTALLER"] = "inno"
     if request.release_epoch is None:
         env.pop("HERMES_RELEASE_EPOCH", None)
     else:

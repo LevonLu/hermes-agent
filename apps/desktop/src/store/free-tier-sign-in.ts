@@ -12,6 +12,7 @@ import {
   startOAuthLogin
 } from '@/hermes'
 import { LONG_POLL_MIN_GAP_MS, pause, restOfLongPollGap } from '@/lib/long-poll'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { gatewayActivationEpoch } from '@/store/gateway'
 import type { AppHandoffStatus, FreeTierStatus, OAuthPollResponse } from '@/types/hermes'
 
@@ -117,6 +118,10 @@ const fail = (kind: FreeTierSignInFailure, message: null | string = null, retryA
  *  gateway requester and drives the flow. Re-entrant by design: a second click
  *  while a sign-in is already on screen must not restart it. */
 export function openFreeTierSignIn() {
+  if (!nousAccountEnabled()) {
+    return
+  }
+
   if ($freeTierSignIn.get().status === 'closed') {
     set({ status: 'requested' })
   }
@@ -338,6 +343,10 @@ async function openSignInUrl(url: string) {
  * previous timers first.
  */
 export async function beginFreeTierSignIn(requestGateway: FreeTierRequester) {
+  if (!nousAccountEnabled()) {
+    return
+  }
+
   clearTimers()
   const mine = ++attempt
   const stale = () => mine !== attempt

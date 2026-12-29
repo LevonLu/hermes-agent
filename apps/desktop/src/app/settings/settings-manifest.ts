@@ -3,6 +3,7 @@ import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import { isLocalGatewayTarget } from '@/lib/gateway-autostart'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { hostHas } from '@/lib/host-capabilities'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { NATIVE_NOTIFICATION_KINDS } from '@/store/native-notifications'
 import { canUseQuickEntry } from '@/store/quick-entry'
@@ -520,12 +521,12 @@ export const SETTINGS_MANIFEST = {
     connectionMode: {
       available: nativeHostOnly,
       subpage: 'connection',
+      extraKeywords: () => (nousAccountEnabled() ? ['cloud'] : []),
       keywords: [
         'machine',
         'machines',
         'connection',
         'local',
-        'cloud',
         'remote',
         'ssh',
         'url',

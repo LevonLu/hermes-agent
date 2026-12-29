@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { AnalyticsResponse, SessionInfo } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { ExternalLink } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { $activeConnectionId } from '@/store/connections'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -123,7 +124,7 @@ export function UsageSettings() {
   const { agents } = useSimplifiedAgents(EMPTY_SESSIONS)
   const [period, setPeriod] = useState<UsagePeriod>(30)
   const [agentId, setAgentId] = useState(ALL_AGENTS)
-  const billing = useBillingState(portal)
+  const billing = useBillingState(portal && nousAccountEnabled())
   const billingData = billing.data?.ok ? billing.data.data : undefined
   const billingUrl = billingData?.portal_url ?? FALLBACK_PORTAL_BILLING_URL
 
@@ -169,16 +170,18 @@ export function UsageSettings() {
           </div>
           <div className="global-settings-card-body usage-settings-panel">
             <UsagePanel error={error} loading={loading} onRefresh={refresh} period={period} usage={usage} />
-            <Button
-              className="mt-3 text-(--portal-text-brand)"
-              onClick={() => openExternal(billingUrl)}
-              size="xs"
-              type="button"
-              variant="text"
-            >
-              {cc.portalBilling}
-              <ExternalLink className="size-3.5" />
-            </Button>
+            {nousAccountEnabled() && (
+              <Button
+                className="mt-3 text-(--portal-text-brand)"
+                onClick={() => openExternal(billingUrl)}
+                size="xs"
+                type="button"
+                variant="text"
+              >
+                {cc.portalBilling}
+                <ExternalLink className="size-3.5" />
+              </Button>
+            )}
           </div>
         </SettingsCard>
       </SettingsOverview>

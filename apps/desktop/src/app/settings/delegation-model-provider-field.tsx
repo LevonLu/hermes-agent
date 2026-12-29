@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getGlobalModelOptions, type ProfileScope, profileScopeKey } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { findCatalogProvider } from '@/lib/model-options'
+import { providerAvailable } from '@/lib/nous-account'
 import { cn } from '@/lib/utils'
 import { $customModels, withCustomModels } from '@/store/custom-models'
 
@@ -75,7 +76,7 @@ export function displayProviders(
   providers: readonly ModelOptionProvider[],
   draftProvider: string
 ): readonly ModelOptionProvider[] {
-  if (!draftProvider || providers.some(p => p.slug === draftProvider)) {
+  if (!draftProvider || !providerAvailable(draftProvider) || providers.some(p => p.slug === draftProvider)) {
     return providers
   }
 

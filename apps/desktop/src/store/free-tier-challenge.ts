@@ -1,5 +1,7 @@
 import type { FreeTierChallengePayload, FreeTierChallengeResultParams } from '@hermes/shared'
 
+import { nousAccountEnabled } from '@/lib/nous-account'
+
 /**
  * The free tier's browser challenge, renderer half: a relay. The backend
  * (`hermes_cli/anon_challenge.py`) announces a challenge and polls the account
@@ -34,7 +36,7 @@ export function runFreeTierChallenge(
   challenge: unknown,
   requestGateway?: ChallengeRequester
 ): Promise<FreeTierChallengeOutcome> | null {
-  if (!isBrowserChallenge(challenge)) {
+  if (!nousAccountEnabled() || !isBrowserChallenge(challenge)) {
     return null
   }
 

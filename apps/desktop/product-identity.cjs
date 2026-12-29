@@ -51,14 +51,14 @@ const buildCommit = /^[a-f0-9]{40}$/.test(buildCommitEnv) ? buildCommitEnv.slice
 if (/^commit\./.test(process.env.HERMES_PAYLOAD_TAG || '') && !buildCommit) {
   throw new Error('A commit build tag requires HERMES_BUILD_COMMIT (the commit identity)')
 }
-const displayName = buildCommit
-  ? `${name.display} ${buildCommit}`
-  : canary
-    ? `${name.display} Canary`
-    : name.display
-
-const kebabSuffix = buildCommit ? `-${buildCommit}` : canary ? '-canary' : ''
-const pascalSuffix = buildCommit ? `Commit${buildCommit}` : canary ? 'Canary' : ''
+// The standalone installer replaces earlier commits in place. Keep its
+// executable and Electron userData directory stable across those upgrades.
+const standalone = variant === 'bundled' && buildCommit && !process.env.HERMES_PAYLOAD_TAG &&
+  process.env.DESKTOP_WINDOWS_INSTALLER === 'inno'
+const suffix = standalone ? 'Standalone' : buildCommit || (canary ? 'Canary' : '')
+const displayName = suffix ? `${name.display} ${suffix}` : name.display
+const kebabSuffix = suffix ? `-${suffix.toLowerCase()}` : ''
+const pascalSuffix = buildCommit && !standalone ? `Commit${buildCommit}` : suffix
 const cliName = `${light ? 'hermes-light' : 'hermes'}${kebabSuffix}`
 // A canary builds the Store package too (the canary runs every stable lane), but only stable
 // releases ever submit one: canary publication never reaches the Store job.
@@ -70,6 +70,7 @@ if (store && buildCommit) {
 
 /** @type {ProductIdentity} */
 const identity = {
+  ...(standalone ? { standalone: true } : {}),
   store,
   light,
   displayName,

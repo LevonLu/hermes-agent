@@ -5,6 +5,7 @@ import { FreeTierSignInDialog } from '@/components/free-tier/sign-in-dialog'
 import { DesktopOnboardingOverlay } from '@/components/onboarding'
 import { OnboardingEnd } from '@/components/onboarding/onboarding-end'
 import { SharedMetricsConsentDialog } from '@/components/shared-metrics/consent-dialog'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { isAuxiliaryWindow } from '@/store/windows'
 
 type MainWindowOverlaysProps = Pick<
@@ -36,7 +37,7 @@ export function MainWindowOverlays({
       />
       <OnboardingEnd />
       <SharedMetricsConsentDialog enabled={enabled} profile={profile} />
-      <FreeTierSignInDialog onSelectModel={onSelectModel} />
+      {nousAccountEnabled() && <FreeTierSignInDialog onSelectModel={onSelectModel} />}
     </>
   )
 }

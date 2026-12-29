@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useI18n } from '@/i18n'
 import { X } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
 import { applyAppearance, THEME_MODES } from '@/store/appearance-apply'
 import { freeTierSetupFailure } from '@/store/free-tier'
@@ -105,6 +106,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
   const { t } = useI18n()
   const { mode: selectedMode } = useTheme()
   const copy = t.firstRun.guide
+  const providerNeeded = nousAccountEnabled() ? copy.providerNeeded : t.onboarding.headerDesc
   const step = useStore($guideStep)
   const manual = useStore($desktopOnboarding).manual
   const [scope] = useState(() => $guideScope.get() ?? captureOnboardingScope(ctx.scope ?? ctx.profile))
@@ -130,8 +132,8 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
 
     try {
       const [readiness, status] = await Promise.allSettled([
-        evaluateRuntimeReadiness(request, { defaultReason: copy.providerNeeded }),
-        request<FreeTierStatus>('free_tier.status')
+        evaluateRuntimeReadiness(request, { defaultReason: providerNeeded }),
+        nousAccountEnabled() ? request<FreeTierStatus>('free_tier.status') : null
       ])
 
       setRuntime(readiness.status === 'fulfilled' ? readiness.value : null)
@@ -149,7 +151,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
     } finally {
       setChecking(false)
     }
-  }, [copy.providerNeeded, request])
+  }, [providerNeeded, request])
 
   const act = async (action: () => Promise<unknown>) => {
     setBusy(true)
@@ -216,7 +218,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
 
   const finish = () =>
     act(async () => {
-      const current = await evaluateRuntimeReadiness(request, { defaultReason: copy.providerNeeded })
+      const current = await evaluateRuntimeReadiness(request, { defaultReason: providerNeeded })
 
       if (!$setupGuideOnboarding.get()) {
         return
@@ -301,7 +303,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
         ) : (
           <div className="grid gap-4">
             <h2 className="font-medium">{copy.model}</h2>
-            <ModelReadiness checking={checking} ready={ready} runtime={runtime} />
+            <ModelReadiness checking={checking} providerNeeded={providerNeeded} ready={ready} runtime={runtime} />
             {failure && (
               <p className="text-sm" role="alert">
                 {setupFailureCopy(failure, t.freeTier.setupFailed)}
@@ -406,17 +408,18 @@ function StartupPreferenceSection({
 
 interface ModelReadinessProps {
   checking: boolean
+  providerNeeded: string
   ready: boolean
   runtime: RuntimeReadinessResult | null
 }
 
-function ModelReadiness({ checking, ready, runtime }: ModelReadinessProps) {
+function ModelReadiness({ checking, providerNeeded, ready, runtime }: ModelReadinessProps) {
   const { t } = useI18n()
   const copy = t.firstRun.guide
 
   return (
     <>
-      <p role="status">{checking ? copy.checking : ready ? copy.ready : runtime?.reason || copy.providerNeeded}</p>
+      <p role="status">{checking ? copy.checking : ready ? copy.ready : runtime?.reason || providerNeeded}</p>
       {ready && runtime?.model && <p className="text-sm text-muted-foreground">{runtime.model}</p>}
     </>
   )

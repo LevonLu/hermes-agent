@@ -42,6 +42,28 @@ function register(routes: (url: string) => boolean) {
   return { signIn, desktopSignIns, ensured }
 }
 
+test('standalone cloud channels stay signed out without requesting or clearing credentials', async () => {
+  const handlers = new Map<string, (...args: any[]) => Promise<any>>()
+  const ensureAgentToken = vi.fn(async () => 'PASS')
+  const clearLegacyPortalCookies = vi.fn(async () => true)
+  registerHermesCloudIpc({ handle: (channel, handler) => void handlers.set(channel, handler as any) }, null, {
+    portalBaseUrl: () => 'https://portal.example.test',
+    clearLegacyPortalCookies,
+    ensureAgentToken
+  })
+
+  const call = (name: string, ...args: string[]) => handlers.get(`hermes:cloud:${name}`)!({}, ...args)
+  await expect(call('status')).resolves.toEqual({ signedIn: false, portalBaseUrl: '' })
+  await expect(call('login')).resolves.toMatchObject({ ok: false, signedIn: false })
+  await expect(call('login-url')).resolves.toEqual({ url: null })
+  await expect(call('login-cancel')).resolves.toEqual({ cancelled: false })
+  await expect(call('discover')).resolves.toEqual({ agents: [] })
+  await expect(call('agent-sign-in', 'https://agent.example.test')).resolves.toMatchObject({ connected: false })
+  await expect(call('logout')).resolves.toMatchObject({ ok: false, signedIn: false })
+  expect(ensureAgentToken).not.toHaveBeenCalled()
+  expect(clearLegacyPortalCookies).not.toHaveBeenCalled()
+})
+
 test('a gateway-saved row connects through its gateway pass, not the desktop sign-in', async () => {
   const h = register(() => true)
 
