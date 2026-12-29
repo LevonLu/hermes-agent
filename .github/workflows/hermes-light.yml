@@ -48,8 +48,6 @@ jobs:
     env:
       BUILD_COMMIT: ${{ needs.prepare.outputs.commit }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      HERMES_HOME: ${{ runner.temp }}\light-test-home
-      HERMES_RUNTIME_DIR: ${{ runner.temp }}\light-test-runtime
     outputs:
       artifact: hermes-light-win-x64-${{ github.run_attempt }}
       setup: ${{ steps.verify.outputs.setup }}
@@ -75,6 +73,9 @@ jobs:
       - run: .\client.ps1 install
       - run: .\client.ps1 typecheck
       - run: .\client.ps1 test
+        env:
+          HERMES_HOME: ${{ runner.temp }}\light-test-home
+          HERMES_RUNTIME_DIR: ${{ runner.temp }}\light-test-runtime
       - name: Package the frontend and verify the release stamp
         run: |
           # A scheduled caller runs on main. The payload belongs to the Light checkout.
