@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { openFreeTierSignIn } from '@/store/free-tier-sign-in'
 
 import type { HostedPhase } from './types'
@@ -20,6 +21,10 @@ function SignInNote({ text }: { text: string }) {
 export function HostedNotice({ hasGuest, phase }: { hasGuest: boolean; phase: HostedPhase }) {
   const { t } = useI18n()
   const copy = t.connectorsPage.page
+
+  if (!nousAccountEnabled()) {
+    return null
+  }
 
   if (phase === 'signedOut') {
     return <SignInNote text={copy.signInLine} />

@@ -237,3 +237,15 @@ export function registerHermesCloudIpc(
     agentSignIn(cloud, deps, dashboardUrl, agentId)
   )
 }
+
+/** Compatibility for desktop extensions. Light has no account service or portal credentials. */
+export function registerDisabledCloudIpc(ipcMain: Pick<IpcMain, 'handle'>) {
+  const disabled = { ok: false, signedIn: false, portalBaseUrl: '' }
+  ipcMain.handle('hermes:cloud:status', async () => ({ signedIn: false, portalBaseUrl: '' }))
+  ipcMain.handle('hermes:cloud:login', async () => disabled)
+  ipcMain.handle('hermes:cloud:login-cancel', async () => ({ cancelled: false }))
+  ipcMain.handle('hermes:cloud:login-url', async () => ({ url: null }))
+  ipcMain.handle('hermes:cloud:logout', async () => disabled)
+  ipcMain.handle('hermes:cloud:discover', async () => ({ agents: [] }))
+  ipcMain.handle('hermes:cloud:agent-sign-in', async () => ({ baseUrl: '', connected: false }))
+}

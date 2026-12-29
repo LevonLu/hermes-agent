@@ -42,7 +42,6 @@ import { RootTooltipProvider } from './components/ui/tooltip'
 import { ProfileI18nProvider as I18nProvider } from './i18n/profile-provider'
 import { installBootFrame } from './lib/boot-frame'
 import { installClipboardShim } from './lib/clipboard'
-import { listenForCloudSignIn } from './lib/cloud-signin'
 import { installImeEscapeGuard } from './lib/ime'
 import { installPortalBootAttributes } from './lib/portal-boot'
 import { queryClient } from './lib/query-client'
@@ -59,14 +58,10 @@ import { installRemoteLaunchBoot } from './store/remote-launch'
 import { installShellAttribute } from './store/shell-variant'
 import { installSidebarSnapshotBoot } from './store/sidebar-snapshot'
 import { installVisitorAccess } from './store/visitor-access'
-import { redialAfterNousSignIn } from './store/window-machine-redial'
 import { isAuxiliaryWindow, isMainWindow } from './store/windows'
 import { ThemeProvider } from './themes/context'
 
 installClipboardShim()
-// Desktop and the Webapp: a Cloud machine's refused Nous login, met by a request the user made,
-// shows the one sign-in prompt.
-listenForCloudSignIn(refused => void redialAfterNousSignIn(refused))
 // Before any component mounts its own keydown listener: an IME's Escape cancels
 // the conversion and must not also close the dialog or menu being typed into.
 installImeEscapeGuard()

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { useI18n } from '@/i18n'
 import { Plus, X } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
+import { providerAvailable } from '@/lib/nous-account'
 import { cn } from '@/lib/utils'
 import { addCustomModel, customModelSlug } from '@/store/custom-models'
 
@@ -77,6 +78,13 @@ export function ModelSelect({
   useEffect(() => {
     setTyping(false)
   }, [providerSlug])
+
+  // Keep saved routes intact. A replacement model needs a supported provider first.
+  if (!providerAvailable(providerSlug)) {
+    return (
+      <Input aria-label={ariaLabel} className={CONTROL_TEXT} containerClassName={className} disabled placeholder={m.model} />
+    )
+  }
 
   const remember = () => {
     const slug = customModelSlug(value)

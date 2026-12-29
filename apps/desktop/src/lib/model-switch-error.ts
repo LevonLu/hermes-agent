@@ -1,6 +1,7 @@
 import type { ProfileScope } from '@/hermes'
 import { translateNow } from '@/i18n'
 import { providerDisplayName } from '@/lib/model-status-label'
+import { providerAvailable } from '@/lib/nous-account'
 import { notify, notifyError } from '@/store/notifications'
 import { startManualProviderOAuth } from '@/store/onboarding'
 
@@ -14,6 +15,13 @@ export function notifyModelSwitchError(error: unknown, fallback: string, scope?:
 
   if (reason === 'provider_reauth_required') {
     const provider = 'field' in refusal && typeof refusal.field === 'string' ? refusal.field.trim() : ''
+
+    if (!providerAvailable(provider)) {
+      notify({ kind: 'error', message: fallback })
+
+      return
+    }
+
     notify({
       kind: 'error',
       title: translateNow('shell.modelMenu.signInExpired', providerDisplayName(provider)),

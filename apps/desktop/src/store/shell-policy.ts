@@ -1,5 +1,7 @@
 import { computed, type ReadableAtom } from 'nanostores'
 
+import { nousAccountEnabled } from '@/lib/nous-account'
+
 import { $portalPreferred } from './shell-variant'
 
 // Every BEHAVIOUR the redesign switch changes, one named gate each, so this file is the
@@ -13,7 +15,7 @@ const gate = (enabled: (portal: boolean) => boolean): ReadableAtom<boolean> => c
 /** First run is the setup guide, not the classic intro + onboarding chat. Without it, the classic
  *  run's chat-scoped rules apply: onboarding-only cards, no slash completions or commands in that
  *  chat, an agent-applied layout or a palette run ending the intro. */
-export const $setupGuideOnboarding = gate(portal => portal)
+export const $setupGuideOnboarding = gate(portal => portal || !nousAccountEnabled())
 
 /** The sidebar lists every profile's sessions: the agents list is the filter, not a gateway swap. */
 export const $sessionListSpansProfiles = gate(portal => portal)

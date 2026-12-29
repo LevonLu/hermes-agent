@@ -69,6 +69,7 @@ ipcRenderer.on('hermes:remote-logout', (_event, id) => {
 })
 
 contextBridge.exposeInMainWorld('hermesDesktop', {
+  nousAccountEnabled: false,
   onRemoteLogout: callback => {
     endedLogins.forEach(id => callback(id))
     logoutListeners.add(callback)
@@ -564,11 +565,6 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
   dropPreviewSigninsForProfile: (request: { profile: string }) =>
     ipcRenderer.invoke('hermes:preview-signins:profile-deleted', request),
   openExternal: url => ipcRenderer.invoke('hermes:openExternal', url),
-  freeTierChallenge: {
-    // Load the account service's challenge page in a hidden window (revealed
-    // only if the page asks for the human). Resolves with how it ended.
-    run: request => ipcRenderer.invoke('hermes:freeTierChallenge:run', request)
-  },
   mcpOauth: {
     // One-shot loopback listener for MCP OAuth against remote backends: bind
     // on this machine, hand redirectUri to mcp.servers.oauth.start, then wait
@@ -752,23 +748,6 @@ contextBridge.exposeInMainWorld('hermesDesktop', {
     return () => ipcRenderer.removeListener('hermes:deep-link', listener)
   },
   signalDeepLinkReady: () => ipcRenderer.invoke('hermes:deep-link-ready'),
-  // A pop-out's Sign in to Nous: the main window runs it (electron/cloud-signin-window.ts).
-  requestCloudSignIn: () => ipcRenderer.send('hermes:cloud-signin:request'),
-  takeCloudSignInRequest: () => ipcRenderer.invoke('hermes:cloud-signin:take'),
-  onCloudSignInRequested: callback => {
-    const listener = () => callback()
-    ipcRenderer.on('hermes:cloud-signin:start', listener)
-
-    return () => ipcRenderer.removeListener('hermes:cloud-signin:start', listener)
-  },
-  // The main window's sign-in succeeded: every window hears it (a parked Cloud machine redials).
-  cloudSignInDone: () => ipcRenderer.send('hermes:cloud-signin:done'),
-  onCloudSignedIn: callback => {
-    const listener = () => callback()
-    ipcRenderer.on('hermes:cloud-signin:signed-in', listener)
-
-    return () => ipcRenderer.removeListener('hermes:cloud-signin:signed-in', listener)
-  },
   probePluginRepo: payload => ipcRenderer.invoke('hermes:plugin:probe', payload),
   installDesktopPlugin: payload => ipcRenderer.invoke('hermes:plugin:installDesktop', payload),
   followDesktopHalf: payload => ipcRenderer.invoke('hermes:plugin:followDesktopHalf', payload),

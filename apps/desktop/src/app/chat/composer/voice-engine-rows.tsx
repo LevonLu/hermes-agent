@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useI18n } from '@/i18n'
 import { triggerHaptic } from '@/lib/haptics'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { engineKeyRoute, isLiveEngineMode, LIVE_ENGINE_MODES, LIVE_ENGINE_SIGN_IN, type VoiceChatMode } from '@/lib/voice-live'
 import { ENGINE_COPY, engineShortName } from '@/lib/voice-live-copy'
 import { notifyError } from '@/store/notifications'
@@ -97,10 +98,12 @@ export function VoiceEngineRows({ disabled }: { disabled: boolean }) {
             requestRoute(engineKeyRoute(mode))
           }}
         >
-          {ENGINE_COPY[mode](c).needsKey}
+          {mode === 'gpt-live' && !nousAccountEnabled()
+            ? `${c.voiceEngineLiveShort} · OpenAI · ${c.voiceAccessAddKey}`
+            : ENGINE_COPY[mode](c).needsKey}
         </DropdownMenuItem>
       ))}
-      {missing.length === 0 ? null : (
+      {missing.length === 0 || !nousAccountEnabled() ? null : (
         <p className="text-muted-foreground max-w-72 px-2 pb-1.5 text-xs">{c.voiceEngineNotInNous}</p>
       )}
       {signIns.map(({ account, provider }) => (

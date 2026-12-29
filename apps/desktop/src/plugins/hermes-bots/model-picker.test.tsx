@@ -38,11 +38,12 @@ const { hostMock } = vi.hoisted(() => ({
 
 vi.mock('@hermes/plugin-sdk', async () => {
   const { useQuery } = await import('@tanstack/react-query')
-  const { catalogProviderMatches, useI18n } = await vi.importActual<typeof HermesSdk>('@hermes/plugin-sdk')
+  const { catalogProviderMatches, providerAvailable, useI18n } = await vi.importActual<typeof HermesSdk>('@hermes/plugin-sdk')
 
   return {
     Button: (props: React.ComponentProps<'button'>) => <button {...props} />,
     catalogProviderMatches,
+    providerAvailable,
     GlyphSpinner: () => <span data-testid="spinner" />,
     host: hostMock,
     Input: (props: React.ComponentProps<'input'>) => <input {...props} />,
@@ -101,6 +102,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 describe('a bot gateway that never answers', () => {
@@ -118,6 +120,15 @@ describe('a bot gateway that never answers', () => {
 })
 
 describe('the catalog read', () => {
+  it('offers a neutral manual fallback for a catalog containing only a disabled account', async () => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    hostMock.requestProfile.mockResolvedValue({ providers: [{ models: ['welcome'], name: 'Nous Portal', slug: 'nous' }] })
+    const { container } = mount(remoteBot)
+
+    await waitFor(() => expect(isFreeText(container)).toBe(true))
+    expect(screen.queryByPlaceholderText(/nous/i)).toBeNull()
+  })
+
   it('rides the bot’s own route, unforced, and survives a remount from cache', async () => {
     hostMock.requestProfile.mockResolvedValue({ providers: [{ models: ['m1'], name: 'Prov', slug: 'prov' }] })
 

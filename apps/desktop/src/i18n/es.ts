@@ -531,7 +531,7 @@ export const esOverrides = {
       autoFallback: (engine, vendor, next) => `${engine} no se inició con tu cuenta de ${vendor}, así que Auto usa ${next} en esta llamada.`,
       authFallbackQuota: (engine, account, vendor) => `Se agotó tu cupo de voz de ${account}, así que esta llamada de ${engine} usa tu clave API de ${vendor} (se cobra por minuto).`,
       authFallbackRefused: (engine, account, vendor) => `Tu plan de ${account} rechazó ${engine}, así que esta llamada usa tu clave API de ${vendor} (se cobra por minuto).`,
-      authFallbackToNous: (engine, account, vendor, fromKey) => (fromKey ? `Tu clave API de ${vendor} no pudo atender esta llamada de ${engine}, así que usa tus créditos de Nous (se cobra por segundo).` : `Tu plan de ${account} no pudo atender esta llamada de ${engine}, así que usa tus créditos de Nous (se cobra por segundo).`),
+      authFallbackToNous: (engine, account, vendor, fromKey) => (fromKey ? `Tu clave API de ${vendor} no pudo atender esta llamada de ${engine}, así que usa los créditos de respaldo del servidor (se cobra por segundo).` : `Tu plan de ${account} no pudo atender esta llamada de ${engine}, así que usa los créditos de respaldo del servidor (se cobra por segundo).`),
       subscriptionRefused: (engine, account, vendor, hasKey) => hasKey ? `${engine} no pudo iniciarse con tu plan de ${account}: se agotó el cupo de voz o el plan no incluye voz. Cambia ${engine} a tu clave API de ${vendor} para seguir hablando.` : `${engine} no pudo iniciarse con tu plan de ${account}: se agotó el cupo de voz o el plan no incluye voz. Añade una clave API de ${vendor} para seguir hablando.`,
       useApiKey: vendor => `Usar clave API de ${vendor}`,
       microphoneAccessDenied: 'Acceso al micrófono denegado.',

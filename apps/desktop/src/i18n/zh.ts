@@ -318,7 +318,7 @@ export const zhOverrides = {
       autoFallback: (engine, vendor, next) => `${engine} 无法使用你的 ${vendor} 账户启动，因此本次通话自动改用${next}。`,
       authFallbackQuota: (engine, account, vendor) => `你的 ${account} 语音额度已用完，因此本次 ${engine} 通话使用你的 ${vendor} API 密钥（按分钟计费）。`,
       authFallbackRefused: (engine, account, vendor) => `你的 ${account} 套餐拒绝了 ${engine}，因此本次通话使用你的 ${vendor} API 密钥（按分钟计费）。`,
-      authFallbackToNous: (engine, account, vendor, fromKey) => (fromKey ? `你的 ${vendor} API 密钥无法接通这次 ${engine} 通话，因此改用你的 Nous 额度（按秒计费）。` : `你的 ${account} 套餐无法接通这次 ${engine} 通话，因此改用你的 Nous 额度（按秒计费）。`),
+      authFallbackToNous: (engine, account, vendor, fromKey) => (fromKey ? `你的 ${vendor} API 密钥无法接通这次 ${engine} 通话，因此改用服务器配置的备用额度（按秒计费）。` : `你的 ${account} 套餐无法接通这次 ${engine} 通话，因此改用服务器配置的备用额度（按秒计费）。`),
       subscriptionRefused: (engine, account, vendor, hasKey) => hasKey ? `${engine} 无法使用你的 ${account} 套餐启动：语音额度已用完或套餐不含语音。将 ${engine} 切换到你的 ${vendor} API 密钥即可继续。` : `${engine} 无法使用你的 ${account} 套餐启动：语音额度已用完或套餐不含语音。添加 ${vendor} API 密钥即可继续。`,
       useApiKey: vendor => `使用 ${vendor} API 密钥`,
       microphoneAccessDenied: '麦克风访问被拒绝。',

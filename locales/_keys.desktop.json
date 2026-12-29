@@ -4255,6 +4255,8 @@
     "redesign.lightSetup.selfHosted",
     "redesign.lightSetup.signInAnother",
     "redesign.lightSetup.signedIn",
+    "redesign.lightSetup.sshEnroll",
+    "redesign.lightSetup.sshEnrollHelp",
     "redesign.lightSetup.switchAccount",
     "redesign.lightSetup.welcome",
     "redesign.lightTools.cancelled",

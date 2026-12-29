@@ -264,6 +264,23 @@ describe('LiveVoiceAccess: GPT-Live on Nous credits', () => {
     vi.mocked(fetchVoiceLiveStatus).mockImplementation(async () => status)
   })
 
+  it('offers only personal credentials when the desktop excludes Nous accounts', async () => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    try {
+      vi.mocked(fetchVoiceLiveStatus).mockResolvedValue(nousOnly)
+      const onAuthChange = renderPanel({})
+      const gpt = await row('gpt-live')
+
+      expect(screen.queryByText(/Nous/)).toBeNull()
+      fireEvent.click(gpt.getByRole('combobox', { name: 'GPT-Live runs on' }))
+      expect(await screen.findByRole('option', { name: 'OpenAI API key only' })).toBeTruthy()
+      expect(screen.queryByRole('option', { name: 'Nous credits only' })).toBeNull()
+      expect(onAuthChange).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('marks GPT-Live ready on the Nous sign-in alone, and Auto calls on it', async () => {
     vi.mocked(fetchVoiceLiveStatus).mockResolvedValue({ ...nousOnly, mode: 'gpt-live', selected: 'auto' })
     renderPanel({})

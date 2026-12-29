@@ -90,6 +90,14 @@ async function runAgain() {
 }
 
 describe('Settings > Run onboarding again', () => {
+  it('hides the classic rerun button without Nous accounts', () => {
+    Object.assign(window.hermesDesktop, { nousAccountEnabled: false })
+    render(<OnboardingSettings />)
+
+    expect(screen.queryByRole('button', { name: 'Run again' })).toBeNull()
+    expect(calls).toEqual([])
+  })
+
   it('replays the whole first-run intro in a new chat', async () => {
     const { views } = await runAgain()
 

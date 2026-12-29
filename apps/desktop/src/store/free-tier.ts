@@ -1,5 +1,6 @@
 import { atom, computed } from 'nanostores'
 
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { runFreeTierChallenge } from '@/store/free-tier-challenge'
 import { noticesFromWire, setFreeTierNotices } from '@/store/free-tier-notices'
 import { setModeContext } from '@/store/interface-mode'
@@ -93,6 +94,10 @@ export async function refreshFreeTierStatus(
   isCurrent?: () => boolean,
   ownerConnectionId: null | string = activeFreeTierConnectionId()
 ): Promise<FreeTierStatus | null> {
+  if (!nousAccountEnabled()) {
+    return null
+  }
+
   const sequence = ++freeTierRefreshSequence
 
   try {
@@ -192,6 +197,10 @@ export function friendlyWait(seconds: number): string {
  * status, or the last known one when the call itself failed.
  */
 export async function provisionFreeTier(requestGateway: FreeTierRequester): Promise<FreeTierStatus | null> {
+  if (!nousAccountEnabled()) {
+    return null
+  }
+
   try {
     await requestGateway('free_tier.provision')
   } catch {
@@ -204,6 +213,10 @@ export async function provisionFreeTier(requestGateway: FreeTierRequester): Prom
 /** Persist the one-time notice acknowledgement, then re-read so every surface
  *  keyed on `notice_pending` drops away together. */
 export async function ackFreeTierNotice(requestGateway: FreeTierRequester): Promise<boolean> {
+  if (!nousAccountEnabled()) {
+    return false
+  }
+
   try {
     const result = await requestGateway<{ acked?: boolean }>('free_tier.ack_notice')
 
@@ -229,7 +242,7 @@ export async function ackFreeTierNotice(requestGateway: FreeTierRequester): Prom
 export const $freeTierRoute = atom<boolean | null>(null)
 
 export function setFreeTierRoute(route: boolean | null | undefined) {
-  $freeTierRoute.set(typeof route === 'boolean' ? route : null)
+  $freeTierRoute.set(nousAccountEnabled() && typeof route === 'boolean' ? route : null)
 }
 
 /** True when the one-time introduction is still owed to this user. */

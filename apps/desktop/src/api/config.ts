@@ -1,3 +1,4 @@
+import { nousAccountEnabled, providerAvailable } from '@/lib/nous-account'
 import type {
   AppHandoffStatus,
   CliLoginAccount,
@@ -333,11 +334,20 @@ export function deleteCustomEndpoint(id: string, profile?: ProfileScope): Promis
   })
 }
 
-export function listOAuthProviders(profile?: ProfileScope): Promise<OAuthProvidersResponse> {
-  return window.hermesDesktop.api<OAuthProvidersResponse>({
+export async function listOAuthProviders(profile?: ProfileScope): Promise<OAuthProvidersResponse> {
+  const result = await window.hermesDesktop.api<OAuthProvidersResponse>({
     ...capabilityScoped(profile),
     path: '/api/providers/oauth'
   })
+
+  if (nousAccountEnabled()) {
+    return result
+  }
+
+  return {
+    ...result,
+    providers: result.providers.filter(provider => providerAvailable(provider.id))
+  }
 }
 
 export interface DisconnectOAuthResult {

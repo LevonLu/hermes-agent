@@ -20,8 +20,10 @@ import {
 } from '@/lib/connection-display'
 import { triggerHaptic } from '@/lib/haptics'
 import { Globe, Loader2, Plus, RefreshCw, SearchIcon } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { $activeConnectionId, setConnectionsRegistry } from '@/store/connections'
 import { refreshFleetRoster } from '@/store/fleet-roster'
+import { isCloudMachineRow } from '@/store/machine-versions'
 import { notify, notifyError } from '@/store/notifications'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -35,7 +37,9 @@ import { SectionHeading, SettingsBreadcrumbContext, ToggleRow } from './primitiv
 import { SettingsAddRow, SettingsCard, SettingsDisclosure, SettingsGroup } from './settings-card'
 import { useSettingsPagesCopy } from './settings-pages-copy'
 
-const NO_CONNECTIONS: readonly DesktopRegistryConnection[] = []
+function visibleConnections(rows: readonly DesktopRegistryConnection[] = []) {
+  return nousAccountEnabled() ? rows : rows.filter(row => !isCloudMachineRow(row))
+}
 
 export interface EditorState {
   // null id → creating a new connection.
@@ -578,14 +582,9 @@ export function ConnectionsRegistrySection({
     [s]
   )
 
-  const { available: canUpdateAll, busy: updatingAll, run: updateAll } = useUpdateAllMachines(
-    registry?.connections ?? NO_CONNECTIONS
-  )
-
-  const sortedConnections = useMemo(
-    () => sortConnectionsForDisplay(registry?.connections ?? []),
-    [registry?.connections]
-  )
+  const connections = useMemo(() => visibleConnections(registry?.connections), [registry?.connections])
+  const { available: canUpdateAll, busy: updatingAll, run: updateAll } = useUpdateAllMachines(connections)
+  const sortedConnections = useMemo(() => sortConnectionsForDisplay(connections), [connections])
 
   const { displayedConnections, effectiveSearchQuery, showSearch } = searchedConnections(
     sortedConnections,
@@ -643,7 +642,7 @@ export function ConnectionsRegistrySection({
     <div className="flex justify-center py-4">
       <Loader className="size-6 text-(--ui-text-tertiary)" label={t.common.loading} type="rose-curve" />
     </div>
-  ) : !registry || registry.connections.length === 0 ? (
+  ) : !registry || connections.length === 0 ? (
     <ConnectionsEmpty title={s.empty} />
   ) : displayedConnections.length === 0 ? (
     <ConnectionsEmpty title={s.noSearchResults} />
@@ -727,7 +726,9 @@ export function ConnectionsRegistrySection({
     return (
       <div className={hasBreadcrumb ? undefined : 'mt-8 border-t border-border/60 pt-6'}>
         <SectionHeading icon={Globe} page title={s.title} />
-        <p className="mb-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">{s.intro}</p>
+        <p className="mb-1 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">
+          {nousAccountEnabled() ? s.intro : pages.gateway.savedDesc}
+        </p>
         {/* Source selection lives in Sessions. Primary is the registry fallback,
             not an immediate workspace switch. */}
         <p className="mb-4 text-[length:var(--conversation-caption-font-size)] text-(--ui-text-tertiary)">

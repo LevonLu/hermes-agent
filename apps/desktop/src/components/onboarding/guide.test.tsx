@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setApiRequestConnection, setApiRequestProfile } from '@/api/client'
 import type * as HermesApi from '@/hermes'
 import { enFirstRun } from '@/i18n/en_first_run'
+import { enOnboarding } from '@/i18n/en_onboarding'
 import { $composerDraft, $freshDraftKey, mainComposerScope, setComposerDraft } from '@/store/composer'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { $desktopOnboarding, closeManualOnboarding, startManualOnboarding } from '@/store/onboarding'
@@ -89,6 +90,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   closeManualOnboarding()
   $setupGuidePhase.set('idle')
   $guideRecovery.set(null)
@@ -103,6 +105,28 @@ afterEach(() => {
   setApiRequestProfile(null)
   window.location.hash = ''
   window.localStorage.clear()
+})
+
+it('offers keys, local endpoints and skipping without provisioning an account in standalone builds', async () => {
+  vi.stubGlobal('hermesDesktop', { nousAccountEnabled: false })
+  await decideOnboarding(transport.request as never, true)
+  render(<DesktopOnboardingOverlay enabled profile="default" requestGateway={transport.request as never} />)
+
+  expect(await screen.findByText(enOnboarding.headerDesc)).toBeTruthy()
+  expect(screen.queryByText(enFirstRun.guide.freeModel)).toBeNull()
+  expect(screen.queryByText(enFirstRun.guide.freeUnavailable)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: enFirstRun.guide.providers }))
+
+  // The gateway only knows Nous. The fallback key form must not reintroduce its sign-in row.
+  expect(await screen.findByPlaceholderText(enOnboarding.pasteApiKey)).toBeTruthy()
+  expect(screen.getByText('Local / custom endpoint')).toBeTruthy()
+  expect(screen.queryByText('Nous Portal')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  fireEvent.click(await screen.findByRole('button', { name: enFirstRun.guide.skip }))
+
+  await waitFor(() => expect($setupGuidePhase.get()).toBe('skipped'))
+  expect($desktopOnboarding.get().firstRunSkipped).toBe(true)
+  expect(transport.request.mock.calls.some(([method]) => method.startsWith('free_tier.'))).toBe(false)
 })
 
 it('releases the real provider picker for local settings and resumes only on request', async () => {

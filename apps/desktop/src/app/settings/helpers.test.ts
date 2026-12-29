@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { HermesConfigRecord } from '@/types/hermes'
 
@@ -201,6 +201,19 @@ describe('settings helpers', () => {
 
       expect(voices).toEqual(enumOptionsFor('tts.openai.voice', 'alloy', narrowedConfig))
       expect(voices).not.toContain('marin')
+    })
+
+    it.each(['stt.provider', 'tts.provider'])('does not reinsert a saved Nous account into %s', key => {
+      vi.stubGlobal('window', { hermesDesktop: { nousAccountEnabled: false } })
+      try {
+        const choices = enumOptionsFor(key, 'nous', config, undefined, ['nous', 'plugin'])
+
+        expect(choices).not.toContain('nous')
+        expect(choices).toContain('openai')
+        expect(choices).toContain('plugin')
+      } finally {
+        vi.unstubAllGlobals()
+      }
     })
 
     it('keeps the managed Nous subscription selectable for TTS and STT', () => {

@@ -1,3 +1,5 @@
+import { isHermesCloudUrl } from '../../shared/src/hermes-cloud'
+
 import {
   connectionScopeKey,
   modeIsRemoteLike,
@@ -6,7 +8,7 @@ import {
   profileRemoteOverride,
   profileSshOverride
 } from './connection-config'
-import { backendScopeKey, type ConnectionKind, type ConnectionRegistry, LOCAL_CONNECTION_ID } from './connection-registry'
+import { backendScopeKey, type ConnectionKind, type ConnectionRegistry, isManagedCloudConnection, LOCAL_CONNECTION_ID } from './connection-registry'
 import { matchingConnectionId, type StoredRoute } from './connection-route-identity'
 import { assertLocalBackendAllowed, isLightVariant } from './install-stamp'
 
@@ -21,9 +23,10 @@ export function availableConnections(registry: ConnectionRegistry): ConnectionRe
     return registry
   }
 
-  const connections = registry.connections.filter(connection => connection.kind !== 'local')
-  const lastUsed = registry.lastUsed === LOCAL_CONNECTION_ID ? '' : registry.lastUsed
-  const primary = registry.primary === LOCAL_CONNECTION_ID ? '' : registry.primary
+  // The gateway list can also be used by the full Desktop. Never erase its saved rows.
+  const connections = registry.connections.filter(row => row.kind !== 'local' && !isManagedCloudConnection(row))
+  const lastUsed = connections.some(row => row.id === registry.lastUsed) ? registry.lastUsed : ''
+  const primary = connections.some(row => row.id === registry.primary) ? registry.primary : ''
 
   const kept = connections.some(connection => connection.id === standIn) ? standIn : ''
 
@@ -66,6 +69,10 @@ export function assertConnectionAllowed(connectionId: unknown): void {
 // Test, Save and Apply share the same fallback for unrecognized modes. Enforce
 // the artifact policy before a local fallback can overwrite a working remote.
 export function requestedConnectionMode(mode: unknown): ConnectionKind {
+  if (mode === 'cloud' && isLightVariant()) {
+    throw new Error('Connect to a self-hosted gateway using SSH or a URL.')
+  }
+
   if (mode === 'ssh' || mode === 'cloud' || mode === 'remote') {
     return mode
   }
@@ -186,6 +193,7 @@ export function resolveDesktopRemoteRoute({
   profile,
   registry
 }: DesktopRemoteRouteInput): DesktopRemoteRoute | null {
+  registry = availableConnections(registry)
   const profileKey = connectionScopeKey(profile)
   const profileConfig = profileKey ? config.profiles?.[profileKey] : null
   const sshOverride = profileSshOverride(config, profile)
@@ -206,13 +214,13 @@ export function resolveDesktopRemoteRoute({
 
   const override = profileRemoteOverride(config, profile)
 
-  if (override) {
+  if (override && !(isLightVariant() && (profileConfig?.mode === 'cloud' || isHermesCloudUrl(override.url)))) {
     return profileOverrideRoute(registry, profileConfig, override)
   }
 
   const envUrl = String(env.url || '').trim()
 
-  if (envUrl) {
+  if (envUrl && !(isLightVariant() && isHermesCloudUrl(envUrl))) {
     const envToken = String(env.token || '').trim()
 
     if (!envToken) {
@@ -240,7 +248,7 @@ export function resolveDesktopRemoteRoute({
     )
   }
 
-  if (!modeIsRemoteLike(config.mode)) {
+  if (!modeIsRemoteLike(config.mode) || (isLightVariant() && (config.mode === 'cloud' || isHermesCloudUrl(config.remote?.url)))) {
     // Registry-primary fallback (#91564/#90316): "Make primary" on a
     // registered remote/cloud/ssh gateway only rewrites connections.json —
     // the v1 config.mode stays 'local'. Without this rung the primary boot

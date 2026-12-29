@@ -19,6 +19,7 @@ import { OverflowTip } from '@/components/ui/tooltip'
 import type { CronJob, MessagingPlatformsResponse } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { isDesktopToolsetVisible } from '@/lib/desktop-toolsets'
+import { providerAvailable } from '@/lib/nous-account'
 import { platformStatusTone } from '@/lib/platform-status'
 import { withTimeout } from '@/lib/with-timeout'
 import { useBots } from '@/plugins/hermes-bots/i18n'
@@ -106,6 +107,10 @@ export function AgentOverview({ onClose, onOpenChat, owner, profile }: AgentOver
     return typeof value === 'string' ? value.trim() : ''
   }
 
+  const voiceProvider = configValue('tts.provider')
+  const modelName = providerAvailable(configValue('model.provider'))
+    ? configValue('model.default') || configValue('model')
+    : ''
   const values = agentCapabilityCounts({
     connectors: connectors.value,
     jobs: jobs.data,
@@ -120,7 +125,7 @@ export function AgentOverview({ onClose, onOpenChat, owner, profile }: AgentOver
     disconnected: c.disconnected,
     jobs: jobs.data,
     messaging: messaging.data,
-    model: configValue('model.default') || configValue('model'),
+    model: modelName,
     onFixProviders: () => navigate(agentPageHref(owner, { kind: 'legacy', section: 'providers' })),
     onOpenMessaging: () => navigate(agentPageHref(owner, { kind: 'legacy', section: 'messaging' })),
     onOpenRoutine: job => {
@@ -323,7 +328,7 @@ export function AgentOverview({ onClose, onOpenChat, owner, profile }: AgentOver
           {row(copy.voice, {
             onClick: () => navigate(agentSettingsFullHref(owner, 'voice')),
             onRetry: retryConfig,
-            value: value(prettyValue(configValue('tts.provider')) || '—')
+            value: value(providerAvailable(voiceProvider) ? prettyValue(voiceProvider) || '—' : '—')
           })}
         </Section>
 
@@ -331,7 +336,7 @@ export function AgentOverview({ onClose, onOpenChat, owner, profile }: AgentOver
           {row(copy.aiModel, {
             onClick: () => open('model'),
             onRetry: retryConfig,
-            value: value(configValue('model.default') || configValue('model') || '—')
+            value: value(modelName || '—')
           })}
           {row(copy.memory, {
             description: copy.memoryDescription,

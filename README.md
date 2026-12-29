@@ -1,12 +1,12 @@
 # Hermes Light 独立客户端
 
-这是从 [Hermes Agent v1.1.2](https://github.com/NousResearch/hermes-agent/tree/d8778557d325ba4ad5c7da02ec9717c7e7b72e66) 分离出来的 Windows 桌面客户端。版本基线与本次 Debian 验证机一致。保留上游的 Electron、React、TypeScript、共享协议、桌面插件 SDK、主题和 Nous 入口。当前构建固定为 Light，模型调用、会话数据和 Agent 工具由远端 Hermes 处理。
+这是从 [Hermes Agent v1.1.2](https://github.com/NousResearch/hermes-agent/tree/d8778557d325ba4ad5c7da02ec9717c7e7b72e66) 分离出来的 Windows 桌面客户端。版本基线与本次 Debian 验证机一致。保留上游的 Electron、React、TypeScript、共享协议、桌面插件 SDK 和主题。独立版不使用 Nous 账户、云端机器、免费试用或账单服务。当前构建固定为 Light，模型调用、会话数据和 Agent 工具由远端 Hermes 处理。
 
 ## 使用
 
 **在本机连接 Debian**。已有构建时双击项目根目录的 [Start-Debian.cmd](Start-Debian.cmd)。脚本先调用 `hermes gateway ensure --no-replace`，再用原版 SSH 连接方式打开已打包的程序。此次连接无需 Nous 登录。系统要求、临时密钥和退出方式见 [运行说明](RUNNING.md)。
 
-**在另一台机器使用**。解压 `artifacts/Hermes-Light-1.1.2-win-x64.7z`。直接运行 `Hermes Light.exe` 会进入原版流程。整个程序目录需要一起保留。这个版本由用户手动替换升级，未配置微软商店、GitHub 自动更新或签名发布。
+**在另一台机器使用**。解压 `artifacts/Hermes-Light-1.1.2-win-x64.7z`。直接运行 `Hermes Light.exe`，首次启动可选择 SSH 或自建 Gateway 地址，之后自动连接到保存的目标。整个程序目录需要一起保留。这个版本由用户手动替换升级，未配置微软商店、GitHub 自动更新或签名发布。
 
 ## 从干净源码构建
 

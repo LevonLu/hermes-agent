@@ -1,13 +1,3 @@
-// Send Diagnostics — the consent-gated debug-bundle upload dialog.
-//
-// Rendered globally (wiring.tsx, beside ConfirmHost) and driven by the
-// $sendDiagnostics store: any surface (the failed-turn error card today)
-// opens it via requestSendDiagnostics(). Three faces:
-//   consent   — privacy notice (what's collected, who can see it, retention)
-//               with an explicit Upload button; nothing is sent before it.
-//   uploading — spinner while the backend collects, redacts and uploads.
-//   done      — the private view link (copyable) + where to pick up the
-//               discussion: GitHub Issues · Nous Portal Support · Discord.
 import { useStore } from '@nanostores/react'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +13,17 @@ import {
 import { useI18n } from '@/i18n'
 import { ExternalLink as ExternalLinkAnchor, openExternalLink } from '@/lib/external-link'
 import { ExternalLink, Loader2Icon, Lock } from '@/lib/icons'
+// Send Diagnostics — the consent-gated debug-bundle upload dialog.
+//
+// Rendered globally (wiring.tsx, beside ConfirmHost) and driven by the
+// $sendDiagnostics store: any surface (the failed-turn error card today)
+// opens it via requestSendDiagnostics(). Three faces:
+//   consent   — privacy notice (what's collected, who can see it, retention)
+//               with an explicit Upload button; nothing is sent before it.
+//   uploading — spinner while the backend collects, redacts and uploads.
+//   done      — the private view link (copyable) + where to pick up the
+//               discussion: GitHub Issues · Nous Portal Support · Discord.
+import { nousAccountEnabled } from '@/lib/nous-account'
 import {
   $sendDiagnostics,
   confirmSendDiagnostics,
@@ -104,7 +105,7 @@ export function SendDiagnosticsHost() {
             <DiagnosticsLinkRow result={state.result} />
             <div className="text-[0.8rem] text-(--ui-text-secondary)">{copy.handoffLead}</div>
             <div className="flex flex-wrap gap-1.5">
-              {SUPPORT_LINKS.map(link => (
+              {SUPPORT_LINKS.filter(link => link.key !== 'portal' || nousAccountEnabled()).map(link => (
                 <Button key={link.key} onClick={() => openExternalLink(link.url)} size="sm" variant="outline">
                   <ExternalLink className="size-3" />
                   {copy.links[link.key]}

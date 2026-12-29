@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
+import { providerAvailable } from '@/lib/nous-account'
 import type { AuxiliaryTaskAssignment, ModelAssignmentRequest } from '@/types/hermes'
 
 import { useDeepLinkHighlight } from './use-deep-link-highlight'
@@ -96,6 +97,10 @@ export function AuxTaskRouteSummary({
   const isAuto = !current || !current.provider || current.provider === 'auto'
   const effective = current?.effective
   const effort = current?.reasoning_effort
+
+  if (!providerAvailable(isAuto ? effective?.provider : current.provider)) {
+    return <span className="text-muted-foreground">—</span>
+  }
 
   const effectiveRoute =
     effective?.provider && effective.provider !== 'auto'

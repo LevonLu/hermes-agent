@@ -1,5 +1,6 @@
 import { agentPageHref } from '@/app/agent-settings/agent-page-route'
 import { translateNow } from '@/i18n'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import type { NativeNotificationInput } from '@/store/native-notifications'
 import { dismissNotification, type NotificationInput, type NotificationKind, notify } from '@/store/notifications'
 import { requestRoute } from '@/store/recovery-requests'
@@ -186,7 +187,7 @@ export function noticeToToast(
 
   // A window plan's limit line is said by the refused turn's error card (same
   // sentence, with Open billing / Retry at reset); a toast would say it twice.
-  if (!text || payload?.key === WINDOW_LIMIT_KEY) {
+  if (!text || payload?.key === WINDOW_LIMIT_KEY || (!nousAccountEnabled() && payload?.key?.startsWith('credits.'))) {
     return null
   }
 
@@ -320,7 +321,7 @@ export function nativeNoticeInput(
 ): NativeNotificationInput | null {
   const text = payload?.text?.trim()
 
-  if (!text || !payload?.key || !NATIVE_NOTICE_KEYS.has(payload.key)) {
+  if (!nousAccountEnabled() || !text || !payload?.key || !NATIVE_NOTICE_KEYS.has(payload.key)) {
     return null
   }
 

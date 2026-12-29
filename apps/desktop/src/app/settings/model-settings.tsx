@@ -42,6 +42,7 @@ import {
   persistentReasoningOffered
 } from '@/lib/model-options'
 import { composerServiceTier } from '@/lib/model-status-label'
+import { providerAvailable } from '@/lib/nous-account'
 import { offeredEfforts } from '@/lib/reasoning-effort'
 import { cn } from '@/lib/utils'
 import { $customModels, withCustomModels } from '@/store/custom-models'
@@ -212,7 +213,7 @@ function useMoaSlotRows(
       description: (
         <>
           <span className="font-mono text-[0.68rem]">
-            {slot.provider} · {model}
+            {providerAvailable(slot.provider) ? `${slot.provider} · ${model}` : '—'}
           </span>
           {unready && <RowFootnoteAction onClick={openProviders}>{m.moaOpenProviders}</RowFootnoteAction>}
         </>
@@ -239,7 +240,7 @@ const NO_PROVIDERS: readonly ModelOptionProvider[] = [{ name: '—', slug: '', m
 function mainProviderOptionsFor(providers: readonly ModelOptionProvider[], selectedProvider: string) {
   const options = providers.length ? providers : NO_PROVIDERS
 
-  return selectedProvider && !findCatalogProvider(providers, selectedProvider)
+  return selectedProvider && providerAvailable(selectedProvider) && !findCatalogProvider(providers, selectedProvider)
     ? [{ name: selectedProvider, slug: selectedProvider, models: [] as string[] }, ...providers]
     : options
 }
@@ -405,7 +406,9 @@ function StaleAuxWarning({ applying, onDismiss, onReset, slots, taskLabel }: Sta
       <AlertTriangle className="size-4 shrink-0" />
       <span className="grow font-medium">
         {m.staleAuxBefore(slots.length, names)}
-        <span className="font-mono">{allSameProvider ? provider : m.staleAuxOtherProviders}</span>
+        <span className="font-mono">
+          {allSameProvider && providerAvailable(provider) ? provider : m.staleAuxOtherProviders}
+        </span>
         {m.staleAuxAfter}
       </span>
       <Button disabled={applying} onClick={onReset} size="sm" variant="textStrong">
@@ -927,7 +930,7 @@ export function ModelSettings({
         // page still knows the current model when only the live probe failed.
         const resolvedMain = modelInfo ?? auxiliaryModels?.main ?? null
 
-        if (resolvedMain) {
+        if (resolvedMain && providerAvailable(resolvedMain.provider)) {
           setMainModel({ model: resolvedMain.model, provider: resolvedMain.provider })
 
           if (replaceSelection) {
@@ -1444,7 +1447,7 @@ export function ModelSettings({
 
   const beginAuxiliaryEdit = useCallback(
     (task: string) => {
-      const current = auxiliary?.tasks.find(entry => entry.task === task)
+      const current = auxiliary?.tasks.find(entry => entry.task === task && providerAvailable(entry.provider))
 
       const initialProvider =
         current?.provider && current.provider !== 'auto' ? current.provider : (mainModel?.provider ?? '')
@@ -1736,7 +1739,7 @@ export function ModelSettings({
                             )
                           }))
                         }
-                        value={slot.provider}
+                        value={providerAvailable(slot.provider) ? slot.provider : ''}
                       >
                         <SelectTrigger className={cn('min-w-32', CONTROL_TEXT)}>
                           <SelectValue placeholder={m.provider} />
@@ -1745,7 +1748,7 @@ export function ModelSettings({
                           {withActive(
                             moaSlotProviderOptions.map(p => p.slug || 'none'),
                             slot.provider
-                          ).map(slug => {
+                          ).filter(providerAvailable).map(slug => {
                             const provider = moaSlotProviderOptions.find(p => (p.slug || 'none') === slug)
 
                             return (
@@ -1814,7 +1817,7 @@ export function ModelSettings({
                           aggregator: updateMoaSlot(prev.aggregator, { provider: value })
                         }))
                       }
-                      value={currentMoaPreset.aggregator.provider}
+                      value={providerAvailable(currentMoaPreset.aggregator.provider) ? currentMoaPreset.aggregator.provider : ''}
                     >
                       <SelectTrigger className={cn('min-w-32', CONTROL_TEXT)}>
                         <SelectValue placeholder={m.provider} />
@@ -1823,7 +1826,7 @@ export function ModelSettings({
                         {withActive(
                           moaSlotProviderOptions.map(p => p.slug || 'none'),
                           currentMoaPreset.aggregator.provider
-                        ).map(slug => {
+                        ).filter(providerAvailable).map(slug => {
                           const provider = moaSlotProviderOptions.find(p => (p.slug || 'none') === slug)
 
                           return (

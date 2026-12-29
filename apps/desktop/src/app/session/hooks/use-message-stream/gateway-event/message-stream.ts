@@ -16,6 +16,7 @@ import { playCompletionSound } from '@/lib/completion-sound'
 import { parseErrorSurface } from '@/lib/error-surface'
 import { executionAdmission } from '@/lib/execution-authority'
 import { triggerHaptic } from '@/lib/haptics'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { billingCtaLabel, clearBillingBlock, runBillingRecovery, setBillingBlock } from '@/store/billing-block'
 import { clearSettledClarifyRequest } from '@/store/clarify'
 import { setSessionCompacting } from '@/store/compaction'
@@ -61,7 +62,7 @@ function surfaceBillingBlock(sessionId: string, raw: unknown, toast: boolean): v
 
   const block = raw as BillingBlock
 
-  if (typeof block.provider !== 'string') {
+  if (typeof block.provider !== 'string' || (!nousAccountEnabled() && (block.is_nous || !block.billing_url))) {
     return
   }
 

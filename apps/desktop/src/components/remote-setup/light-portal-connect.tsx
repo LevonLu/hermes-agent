@@ -18,6 +18,7 @@ import type { DesktopCloudAgent } from '@/global'
 import { useI18n } from '@/i18n'
 import { PORTAL_AGENTS_URL } from '@/lib/hermes-cloud-agents'
 import { ChevronDown, Cloud, ExternalLink, Loader2, RefreshCw, Search } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { cn } from '@/lib/utils'
 
 import { lightSetupCopy } from './light-setup-copy'
@@ -293,7 +294,11 @@ interface PortalConnectProps {
 }
 
 /** The same browser session works after startup and when the current server is offline. */
-export function LightPortalConnect({ children, disabled, onApplied }: PortalConnectProps) {
+export function LightPortalConnect(props: PortalConnectProps) {
+  return nousAccountEnabled() ? <PortalConnect {...props} /> : <>{props.children}</>
+}
+
+function PortalConnect({ children, disabled, onApplied }: PortalConnectProps) {
   const { t } = useI18n()
   const portal = usePortalSetup(onApplied)
 

@@ -12,6 +12,7 @@ import {
   dismissProviderAuthBanner,
   EMPTY_PROVIDER_AUTH_HEALTH_STATE,
   hydrateProviderAuthState,
+  isProviderAuthPayload,
   providerAuthBannerKey,
   providerAuthEntryKey,
   type ProviderAuthHealthEntry,
@@ -19,6 +20,7 @@ import {
 } from '@hermes/shared'
 import { atom } from 'nanostores'
 
+import { providerAvailable } from '@/lib/nous-account'
 import { dismissNotification, notify } from '@/store/notifications'
 
 export const $providerAuthHealth = atom<ProviderAuthHealthState>(EMPTY_PROVIDER_AUTH_HEALTH_STATE)
@@ -114,8 +116,16 @@ function showStaleNotification(entry: ProviderAuthHealthEntry, refreshing = fals
   })
 }
 
+function visibleAuthPayload(payload: unknown): boolean {
+  return isProviderAuthPayload(payload) && providerAvailable(payload.provider)
+}
+
 /** Apply one `provider.auth.changed` gateway event payload. */
 export function handleProviderAuthChanged(payload: unknown, connectionId?: null | string): void {
+  if (!visibleAuthPayload(payload)) {
+    return
+  }
+
   const prev = $providerAuthHealth.get()
   const { changed, entry, restored, state } = applyProviderAuthEvent(prev, payload, connectionId)
 
@@ -172,7 +182,7 @@ export async function refreshProviderAuth(
 ): Promise<void> {
   const entryKey = providerAuthEntryKey(provider, profile, connectionId)
 
-  if (refreshingKeys.has(entryKey)) {
+  if (!providerAvailable(provider) || refreshingKeys.has(entryKey)) {
     return
   }
 
@@ -263,7 +273,8 @@ export async function hydrateProviderAuthHealth(profile?: string, connectionId?:
     }
 
     const prev = $providerAuthHealth.get()
-    const next = hydrateProviderAuthState(prev, result.providers, profile, connectionId, baselineCheckedAt)
+    const rows = result.providers.filter(visibleAuthPayload)
+    const next = hydrateProviderAuthState(prev, rows, profile, connectionId, baselineCheckedAt)
 
     $providerAuthHealth.set(next)
 

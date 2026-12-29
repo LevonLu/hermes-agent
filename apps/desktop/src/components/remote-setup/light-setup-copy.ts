@@ -27,12 +27,12 @@ interface Copy {
 
 const copy: Record<BundledLocale, Copy> = {
   en: {
-    welcome: 'Welcome to Hermes Agent',
-    intro: 'Create a Nous account or sign in to an existing one.',
+    welcome: 'Hermes Light',
+    intro: 'Connect to a running Hermes instance.',
     other: 'Other ways to use Hermes',
     sshEnroll: 'Set up a key with a password',
     sshEnrollHelp: 'Sign in once in a separate window. Hermes adds a dedicated SSH key with your approval and never saves the password.',
-    selfHosted: 'Connect to a self-hosted agent',
+    selfHosted: 'Connect via Gateway URL',
     remoteTitle: 'Connect to an existing Hermes',
     remoteHelp: 'Enter the address of the Hermes instance you already run.',
     gateway: 'Hermes gateway URL',
@@ -50,12 +50,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: 'Refresh agent list'
   },
   de: {
-    welcome: 'Willkommen bei Hermes Agent',
-    intro: 'Erstelle ein Nous-Konto oder melde dich mit einem bestehenden Konto an.',
+    welcome: 'Hermes Light',
+    intro: 'Mit einer laufenden Hermes-Instanz verbinden.',
     other: 'Weitere Möglichkeiten, Hermes zu nutzen',
     sshEnroll: 'Schlüssel mit Passwort einrichten',
     sshEnrollHelp: 'Melde dich einmal im separaten Fenster an. Hermes fügt mit deiner Zustimmung einen eigenen SSH-Schlüssel hinzu und speichert das Passwort nicht.',
-    selfHosted: 'Mit einem selbst gehosteten Agenten verbinden',
+    selfHosted: 'Über Gateway-URL verbinden',
     remoteTitle: 'Mit bestehender Hermes-Instanz verbinden',
     remoteHelp: 'Gib die Adresse deiner laufenden Hermes-Instanz ein.',
     gateway: 'Hermes-Gateway-URL',
@@ -73,12 +73,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: 'Agentenliste aktualisieren'
   },
   es: {
-    welcome: 'Te damos la bienvenida a Hermes Agent',
-    intro: 'Crea una cuenta de Nous o inicia sesión con una que ya tengas.',
+    welcome: 'Hermes Light',
+    intro: 'Conéctate a una instancia de Hermes en ejecución.',
     other: 'Otras formas de usar Hermes',
     sshEnroll: 'Configurar clave con contraseña',
     sshEnrollHelp: 'Inicia sesión una vez en otra ventana. Hermes añadirá una clave SSH exclusiva con tu permiso y no guardará la contraseña.',
-    selfHosted: 'Conectar con un agente autoalojado',
+    selfHosted: 'Conectar mediante URL del Gateway',
     remoteTitle: 'Conectar con una instancia de Hermes',
     remoteHelp: 'Introduce la dirección de la instancia de Hermes que ya usas.',
     gateway: 'URL de la puerta de enlace de Hermes',
@@ -96,12 +96,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: 'Actualizar lista de agentes'
   },
   fr: {
-    welcome: 'Bienvenue dans Hermes Agent',
-    intro: 'Créez un compte Nous ou connectez-vous à un compte existant.',
+    welcome: 'Hermes Light',
+    intro: 'Connectez-vous à une instance Hermes en cours d’exécution.',
     other: 'Autres façons d’utiliser Hermes',
     sshEnroll: 'Configurer une clé avec un mot de passe',
     sshEnrollHelp: 'Connectez-vous une fois dans une autre fenêtre. Hermes ajoute une clé SSH dédiée avec votre accord et ne conserve pas le mot de passe.',
-    selfHosted: 'Se connecter à un agent auto-hébergé',
+    selfHosted: 'Connexion via l’URL de la passerelle',
     remoteTitle: 'Se connecter à une instance Hermes',
     remoteHelp: 'Saisissez l’adresse de l’instance Hermes que vous utilisez déjà.',
     gateway: 'URL de la passerelle Hermes',
@@ -119,12 +119,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: 'Actualiser la liste des agents'
   },
   ja: {
-    welcome: 'Hermes Agent へようこそ',
-    intro: 'Nous アカウントを作成するか、既存のアカウントでサインインしてください。',
+    welcome: 'Hermes Light',
+    intro: '起動中の Hermes に接続します。',
     other: 'Hermes を使うその他の方法',
     sshEnroll: 'パスワードで鍵を設定',
     sshEnrollHelp: '別ウィンドウで一度だけログインします。承認後に専用の SSH 鍵を追加します。パスワードは保存されません。',
-    selfHosted: 'セルフホストのエージェントに接続',
+    selfHosted: 'ゲートウェイ URL で接続',
     remoteTitle: '既存の Hermes に接続',
     remoteHelp: '稼働中の Hermes インスタンスのアドレスを入力してください。',
     gateway: 'Hermes ゲートウェイ URL',
@@ -142,12 +142,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: 'エージェント一覧を更新'
   },
   ru: {
-    welcome: 'Добро пожаловать в Hermes Agent',
-    intro: 'Создайте аккаунт Nous или войдите в существующий.',
+    welcome: 'Hermes Light',
+    intro: 'Подключитесь к запущенному экземпляру Hermes.',
     other: 'Другие способы использовать Hermes',
     sshEnroll: 'Настроить ключ по паролю',
     sshEnrollHelp: 'Войдите один раз в отдельном окне. С вашего согласия Hermes добавит отдельный SSH-ключ. Пароль не сохраняется.',
-    selfHosted: 'Подключиться к агенту на своём сервере',
+    selfHosted: 'Подключиться по URL шлюза',
     remoteTitle: 'Подключение к работающему Hermes',
     remoteHelp: 'Введите адрес уже запущенного экземпляра Hermes.',
     gateway: 'URL шлюза Hermes',
@@ -165,12 +165,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: 'Обновить список агентов'
   },
   zh: {
-    welcome: '欢迎使用 Hermes Agent',
-    intro: '创建 Nous 账号或登录现有账号。',
+    welcome: 'Hermes Light',
+    intro: '选择连接方式，接入已部署的 Hermes。',
     other: '其他使用 Hermes 的方式',
     sshEnroll: '用密码登录并配置密钥',
     sshEnrollHelp: '在独立窗口用密码登录一次。经你确认后，Hermes 将添加专用 SSH 密钥，不会保存密码。',
-    selfHosted: '连接到自托管智能体',
+    selfHosted: '通过 Gateway 地址连接',
     remoteTitle: '连接到现有的 Hermes',
     remoteHelp: '输入你正在运行的 Hermes 实例的地址。',
     gateway: 'Hermes 网关 URL',
@@ -188,12 +188,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: '刷新智能体列表'
   },
   'zh-hant': {
-    welcome: '歡迎使用 Hermes Agent',
-    intro: '建立 Nous 帳號或登入現有帳號。',
+    welcome: 'Hermes Light',
+    intro: '選擇連線方式，連接已部署的 Hermes。',
     other: '其他使用 Hermes 的方式',
     sshEnroll: '用密碼登入並設定金鑰',
     sshEnrollHelp: '在獨立視窗用密碼登入一次。經你確認後，Hermes 將新增專用 SSH 金鑰，不會儲存密碼。',
-    selfHosted: '連線至自行架設的代理程式',
+    selfHosted: '透過 Gateway 網址連線',
     remoteTitle: '連線至現有的 Hermes',
     remoteHelp: '輸入您正在執行的 Hermes 執行個體位址。',
     gateway: 'Hermes 閘道 URL',
@@ -211,12 +211,12 @@ const copy: Record<BundledLocale, Copy> = {
     refreshList: '重新整理代理程式清單'
   },
   ar: {
-    welcome: 'مرحبًا بك في Hermes Agent',
-    intro: 'أنشئ حساب Nous أو سجّل الدخول إلى حساب موجود.',
+    welcome: 'Hermes Light',
+    intro: 'اتصل بمثيل Hermes قيد التشغيل.',
     other: 'طرق أخرى لاستخدام Hermes',
     sshEnroll: 'إعداد مفتاح بكلمة المرور',
     sshEnrollHelp: 'سجّل الدخول مرة واحدة في نافذة منفصلة. سيضيف Hermes مفتاح SSH مخصصًا بعد موافقتك ولن يحفظ كلمة المرور.',
-    selfHosted: 'الاتصال بوكيل تستضيفه بنفسك',
+    selfHosted: 'الاتصال عبر عنوان البوابة',
     remoteTitle: 'الاتصال بنسخة Hermes موجودة',
     remoteHelp: 'أدخل عنوان نسخة Hermes التي تشغّلها بالفعل.',
     gateway: 'عنوان URL لبوابة Hermes',

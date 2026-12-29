@@ -84,7 +84,8 @@ test('Light leaves an env route unqualified and restores a saved last-used remot
     await import('./desktop-remote-route')
   expect(() => requestedConnectionMode('local')).toThrow(/remote-only/)
   expect(() => requestedConnectionMode(undefined)).toThrow(/remote-only/)
-  expect(['remote', 'cloud', 'ssh'].map(requestedConnectionMode)).toEqual(['remote', 'cloud', 'ssh'])
+  expect(['remote', 'ssh'].map(requestedConnectionMode)).toEqual(['remote', 'ssh'])
+  expect(() => requestedConnectionMode('cloud')).toThrow()
   const fresh = availableConnections(normalizeRegistry(null))
   const env = { url: 'https://gateway.example', token: 'test' }
   expect(fresh.connections).toEqual([])
@@ -108,9 +109,8 @@ test('Light leaves an env route unqualified and restores a saved last-used remot
   expect(registry.connections).toHaveLength(2)
 })
 
-test('Light keeps the second Cloud pick on disconnect and cold launch', async ({ onTestFinished }) => {
+test('Light ignores a legacy cloud selection on cold launch without deleting it', async ({ onTestFinished }) => {
   await artifact('light', 'external')
-  const { removeSavedConnection } = await import('./connection-registry-remove')
   const { availableConnections, resolveDesktopRemoteRoute } = await import('./desktop-remote-route')
   const { createDesktopGatewayConnectionsStore } = await import('./gateway-connections-store')
   const { prepareCloudSelection } = await import('./light-cloud-selection')
@@ -133,36 +133,32 @@ test('Light keeps the second Cloud pick on disconnect and cold launch', async ({
   )
   store.write(apply(store.read()))
   writeConfig({ mode: 'cloud', remote: { url: remoteUrl, authMode: 'oauth' } })
-  expect
-    .soft(availableConnections(launch().read()).connections.map(row => row.url))
+  const saved = launch().read()
+  const registry = availableConnections(saved)
+  expect(registry).toMatchObject({ connections: [], primary: '', lastUsed: '' })
+  expect(resolveDesktopRemoteRoute({ config: readV1Config(), registry })).toBeNull()
+  expect(launch().read().connections.filter(row => row.kind === 'cloud').map(row => row.url))
     .toEqual(cloudSelection.map(agent => agent.dashboardUrl))
+})
 
-  const disconnect = async () => {
-    const current = launch()
-    const registry = current.read()
-    const next = await removeSavedConnection(availableConnections(registry).primary, registry, readV1Config(), {
-      writeConfig,
-      writeRegistry: current.write
-    })
-
-    return availableConnections(next)
-  }
-
-  const remaining = await disconnect()
-  const west = remaining.connections.find(row => row.url === 'https://west.example')!
-  expect(remaining.primary).toBe(west.id)
-  const registry = availableConnections(launch().read())
-  expect(registry.lastUsed).toBe(west.id)
-  expect(resolveDesktopRemoteRoute({ config: readV1Config(), registry })).toMatchObject({
-    connectionId: west.id,
-    kind: 'cloud',
-    url: west.url
+test('Light skips managed URL rows and stale cloud profile overrides, keeping the chosen self-hosted gateway', async () => {
+  await artifact('light', 'external')
+  const { normalizeRegistry } = await import('./connection-registry')
+  const { availableConnections, resolveDesktopRemoteRoute } = await import('./desktop-remote-route')
+  const saved = normalizeRegistry({
+    primary: 'lab', lastUsed: 'old',
+    connections: [
+      { id: 'lab', kind: 'remote', label: 'Lab', url: 'https://lab.example', authMode: 'oauth' },
+      { id: 'old', kind: 'remote', label: 'Old', url: 'https://old.example', cloudAccountId: 'a', cloudMachineId: 'm' }
+    ]
   })
-  expect((await disconnect()).connections.map(row => row.url)).toEqual(['https://north.example'])
-  expect(await disconnect()).toMatchObject({ primary: '', connections: [] })
-  expect(
-    resolveDesktopRemoteRoute({ config: readV1Config(), registry: availableConnections(launch().read()) })
-  ).toBeNull()
+  const registry = availableConnections(saved)
+  expect(registry.connections.map(row => row.id)).toEqual(['lab'])
+  expect(registry.lastUsed).toBe('')
+  const config = { profiles: { work: { mode: 'cloud', url: 'https://old.example', authMode: 'oauth' } } }
+  expect(resolveDesktopRemoteRoute({ config, profile: 'work', registry })).toMatchObject({
+    kind: 'remote', url: 'https://lab.example', authMode: 'oauth', connectionId: 'lab'
+  })
 })
 
 test('Light prefers a surviving last-used agent without changing a shared local primary', async () => {
@@ -174,7 +170,7 @@ test('Light prefers a surviving last-used agent without changing a shared local 
     primary: 'east',
     launchMode: 'last-used',
     lastUsed: 'west',
-    connections: ['east', 'north', 'west'].map(id => ({ id, kind: 'cloud', label: id, url: `https://${id}.example` }))
+    connections: ['east', 'north', 'west'].map(id => ({ id, kind: 'remote', label: id, url: `https://${id}.example` }))
   })
   const writers = { writeConfig: vi.fn(), writeRegistry: vi.fn() }
   const after = await removeSavedConnection('east', registry, {}, writers)

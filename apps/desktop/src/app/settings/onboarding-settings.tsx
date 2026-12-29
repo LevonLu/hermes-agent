@@ -5,6 +5,7 @@ import { useGatewayRequest } from '@/app/gateway/hooks/use-gateway-request'
 import { firstRunIntro } from '@/components/onboarding/first-run/kickoff'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/i18n'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { notifyError } from '@/store/notifications'
 import { $onboardingChatOpener, startOnboarding } from '@/store/onboarding-run'
 import { startOnboarding as startSetupGuide } from '@/store/setup-guide'
@@ -19,6 +20,10 @@ export function OnboardingSettings() {
   const setupGuide = useStore($setupGuideOnboarding)
   const { requestGateway } = useGatewayRequest()
   const [starting, setStarting] = useState(false)
+
+  if (!setupGuide && !nousAccountEnabled()) {
+    return null
+  }
 
   const rerun = async () => {
     setStarting(true)

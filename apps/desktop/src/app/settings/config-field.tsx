@@ -11,7 +11,7 @@ import type { ConfigFieldSchema } from '@/types/hermes'
 import { ComboboxInput } from './combobox-input'
 import { CONTROL_TEXT, EMPTY_SELECT_VALUE, FIELD_DESCRIPTIONS, FIELD_LABELS, FREE_INPUT_KEYS } from './constants'
 import { FallbackModelsField } from './fallback-models-field'
-import { fieldCopyForSchemaKey } from './field-copy'
+import { fieldCopyForSchemaKey, fieldDescriptionForSchemaKey } from './field-copy'
 import { fieldDisplayValue, schemaSelectOptions } from './helpers'
 import { ListRow, ToggleRow } from './primitives'
 import { SearchableSelect } from './searchable-select'
@@ -82,7 +82,7 @@ export function ConfigField({
 
   const rawDescription = (
     descriptionOverride ??
-    fieldCopyForSchemaKey(t.settings.fieldDescriptions, schemaKey) ??
+    fieldDescriptionForSchemaKey(t.settings.fieldDescriptions, schemaKey) ??
     fieldCopyForSchemaKey(FIELD_DESCRIPTIONS, schemaKey) ??
     schema.description ??
     ''

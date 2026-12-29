@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { getGlobalModelOptions } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { ChevronDown, ChevronUp, Plus, X } from '@/lib/icons'
+import { providerAvailable } from '@/lib/nous-account'
 import { cn } from '@/lib/utils'
 import { $customModels, withCustomModels } from '@/store/custom-models'
 
@@ -189,7 +190,10 @@ export function FallbackModelsField({
         <span className="fallback-models-rank w-4 shrink-0 text-center font-mono text-xs text-muted-foreground">
           {index + 1}
         </span>
-        <Select onValueChange={provider => updateRow(index, { provider, model: '' })} value={entry.provider}>
+        <Select
+          onValueChange={provider => updateRow(index, { provider, model: '' })}
+          value={providerAvailable(entry.provider) ? entry.provider : ''}
+        >
           <SelectTrigger
             aria-label={`Fallback ${index + 1} ${m.provider}`}
             className={cn(isCard ? 'fallback-models-select min-w-32' : 'min-w-36', CONTROL_TEXT)}

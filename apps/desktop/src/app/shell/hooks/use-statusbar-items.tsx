@@ -40,6 +40,7 @@ import {
   Zap
 } from '@/lib/icons'
 import { modelOptionsQueryKey } from '@/lib/model-options'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { planGaugeFromPlanUsage } from '@/lib/plan-gauge'
 import { queryClient } from '@/lib/query-client'
 import { type RuntimeReadinessResult } from '@/lib/runtime-readiness'
@@ -485,7 +486,7 @@ export function useStatusbarItems({
     () => planGaugeFromPlanUsage(cachedModelOptions?.providers.find(provider => provider.slug === 'nous')?.plan_usage),
     [cachedModelOptions]
   )
-  const planGauge = currentUsage.plan_gauge ?? accountPlanGauge
+  const planGauge = nousAccountEnabled() ? currentUsage.plan_gauge ?? accountPlanGauge : null
   const planUsed = planGauge ? Math.min(1, Math.max(0, planGauge.used_bp / 10_000)) : 0
   const tokensPerSecond = tokensPerSecondLabel(currentUsage)
 
@@ -688,13 +689,13 @@ export function useStatusbarItems({
         ),
         // Shown while a guest identity exists (the trial, or apps without it): the
         // identity carrying the connectors, and the persistent way in to the sign-in.
-        hidden: !freeTierSignInOpen,
+        hidden: !nousAccountEnabled() || !freeTierSignInOpen,
         icon: <Codicon name="account" size="0.75rem" />,
         id: 'free-tier',
         label: freeTierCopy.providerName,
         onSelect: () => openFreeTierSignIn(),
         title: trialModel ? freeTierCopy.statusLabel(trialModel) : freeTierCopy.providerName,
-        toggleLabel: copy.toggleFreeTier,
+        toggleLabel: nousAccountEnabled() ? copy.toggleFreeTier : undefined,
         variant: 'action'
       },
       workspaceItem,

@@ -26,6 +26,7 @@ vi.mock('@/store/notifications', () => ({ notify: (n: unknown) => notify(n), not
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   vi.useRealTimers()
   requestRelayLink.mockReset()
   getRelayLinkState.mockReset()
@@ -83,7 +84,26 @@ test('a Portal-managed agent is sent to the Portal: no code is minted and nothin
   expect(screen.queryByRole('button', { name: /Link (another )?Telegram|Unlink/ })).toBeNull()
 })
 
+test.each([undefined, 'https://portal.nousresearch.com/agents'])(
+  'keeps a managed relay read-only without offering Portal or local linking (%s)',
+  async portalUrl => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    getRelayLinks.mockResolvedValue({
+      managed_by: 'portal',
+      portal_url: portalUrl,
+      platforms: [{ platform: 'telegram', accounts: [{ platformUserId: '7', displayName: 'Ada' }], bot_url: null }]
+    })
+    render(<RelayLinkSetup platform={telegram} />)
+
+    expect(await screen.findByText('Ada')).toBeTruthy()
+    expect(screen.queryByText(/Nous Portal/)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(requestRelayLink).not.toHaveBeenCalled()
+  }
+)
+
 test('a code that goes inactive with no new account is never reported as linked', async () => {
+  vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
   vi.useFakeTimers({ shouldAdvanceTime: true })
   requestRelayLink.mockResolvedValueOnce({
     code: 'AB12CD',

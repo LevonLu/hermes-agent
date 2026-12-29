@@ -4,8 +4,8 @@ import type { ConfigFieldSchema, EnvVarInfo, HermesConfigRecord } from '@/types/
 
 import { FIELD_LABELS, SECTIONS } from './constants'
 import { credentialRowLabel } from './credential-key-ui'
-import { fieldCopyForSchemaKey } from './field-copy'
-import { prettyName, sectionFieldEntries, voiceFieldVisible } from './helpers'
+import { fieldCopyForSchemaKey, fieldDescriptionForSchemaKey } from './field-copy'
+import { credentialAvailable, prettyName, sectionFieldEntries, voiceFieldVisible } from './helpers'
 import { settingsSubpageForTarget } from './subpages'
 import type { DesktopConfigSection, SettingsView } from './types'
 
@@ -72,7 +72,7 @@ function configFieldLabel(key: string, copy: ConfigSearchCopy): string {
 }
 
 function configFieldDescription(key: string, field: ConfigFieldSchema, copy: ConfigSearchCopy): string {
-  return fieldCopyForSchemaKey(copy.fieldDescriptions, key) ?? field.description ?? ''
+  return fieldDescriptionForSchemaKey(copy.fieldDescriptions, key) ?? field.description ?? ''
 }
 
 export function buildConfigSearchEntries(
@@ -121,7 +121,7 @@ export function buildCredentialSearchEntries(
     .flatMap(([key, info]) => {
       const view = credentialSettingsView(info)
 
-      if (!view) {
+      if (!view || !credentialAvailable(key, info)) {
         return []
       }
 

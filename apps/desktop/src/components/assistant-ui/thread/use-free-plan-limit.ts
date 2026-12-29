@@ -7,6 +7,7 @@ import type { SessionView } from '@/app/chat/session-view'
 import type { SubscriptionStateResponse } from '@/app/settings/billing/types'
 import type { ChatMessage } from '@/lib/chat-messages'
 import { type ErrorSurface, scheduledRetryDelayMs } from '@/lib/error-surface'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { useStoresSelector } from '@/lib/use-session-slice'
 import { attachFreePlanRecovery, type FreeLimitPhase, type FreePlanRecovery } from '@/store/free-plan-limit'
 import { $activeGatewayRoute, $gateway, activeGatewayRoute } from '@/store/gateway'
@@ -43,7 +44,7 @@ function limitOwner(sessionId: string) {
 }
 
 function limitTail(messages: readonly ChatMessage[], busy = false, isHistorical = false) {
-  if (busy || isHistorical) {
+  if (!nousAccountEnabled() || busy || isHistorical) {
     return undefined
   }
 

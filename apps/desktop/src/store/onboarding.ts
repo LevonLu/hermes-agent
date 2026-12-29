@@ -19,6 +19,7 @@ import { translateNow } from '@/i18n'
 import { writeClipboardText } from '@/lib/clipboard'
 import { isLoopbackPreviewUrl } from '@/lib/local-preview'
 import { restOfLongPollGap } from '@/lib/long-poll'
+import { nousAccountEnabled, providerAvailable } from '@/lib/nous-account'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
 import { evaluateRuntimeReadiness, type RuntimeReadinessResult } from '@/lib/runtime-readiness'
@@ -413,7 +414,7 @@ const GATEWAY_TOOL_LABELS: Record<string, string> = {
 // Gateway, tell the user which ones — same information the CLI prints. Silent
 // when nothing changed (subscriber already configured, has own keys, etc.).
 function notifyGatewayTools(tools: string[] | undefined) {
-  if (!tools || tools.length === 0) {
+  if (!nousAccountEnabled() || !tools || tools.length === 0) {
     return
   }
 
@@ -511,7 +512,7 @@ function preservedDefaultFromOptions(
 
   // If the previously configured default provider was disconnected/unauthenticated,
   // let the replacement provider supply a working default instead of leaving chat broken.
-  if (existingRow?.authenticated === false) {
+  if (!providerAvailable(existingSlug) || existingRow?.authenticated === false) {
     return null
   }
 
@@ -871,17 +872,17 @@ export function startManualLocalEndpoint(reason: null | string = null, profile?:
   })
 }
 
-// One-shot hand-off used when the dedicated Providers settings page launches a
-// specific provider's sign-in: we open the manual onboarding overlay AND
-// remember which provider to start, so the overlay drives that exact OAuth
-// flow instead of re-showing the picker the user just clicked through.
-// Module-level (not store state) because it's consumed immediately on the next
-// overlay render and never needs to persist or re-render anything itself.
+// The next overlay render consumes Settings' provider choice, bypassing the picker.
+// It never needs to persist or trigger a render on its own.
 let pendingProviderOAuthId: null | string = null
 
 /** `cliAccount`: the pool account a Settings action signs in (`new`, or a row id); it becomes the attempt the
  *  overlay starts, and closing or replacing setup ends it like any other. */
 export function startManualProviderOAuth(providerId: string, profile?: ProfileScope, cliAccount?: string) {
+  if (!providerAvailable(providerId)) {
+    return
+  }
+
   pendingProviderOAuthId = providerId
   startManualOnboarding(null, profile)
 
@@ -911,10 +912,7 @@ export function startCloudNousSignIn() {
   startManualProviderOAuth('nous', CLOUD_NOUS_SIGN_IN_SCOPE)
 }
 
-// Read the pending provider id without clearing it. The overlay only clears it
-// (via clearPendingProviderOAuth) once it has actually launched that provider,
-// so a transient empty/failed provider fetch doesn't drop the hand-off and the
-// deep-link can still auto-start after the list loads.
+// Clear only after launching OAuth so a failed provider fetch preserves the deep link.
 export function peekPendingProviderOAuth(): null | string {
   return pendingProviderOAuthId
 }
@@ -1022,7 +1020,9 @@ export async function refreshOnboarding(ctx: OnboardingContext, stillWanted?: ()
 
   if (runtime.ready) {
     completeDesktopOnboarding()
-    await applyFreeTierIntro(ctx, runtime)
+    if (nousAccountEnabled()) {
+      await applyFreeTierIntro(ctx, runtime)
+    }
     ctx.onCompleted?.()
 
     return true
@@ -1080,16 +1080,9 @@ export async function refreshOnboarding(ctx: OnboardingContext, stillWanted?: ()
 }
 
 /**
- * Ask the backend whether the one-time free-tier introduction is still owed,
- * and if so which shape it takes. Pull-based on purpose: the flag lives on the
- * identity, so a second window (or a reinstall against the same home) shows the
- * intro exactly once between them.
- *
- * The runtime check's route flag picks the shape. When the free tier is the
- * route inference runs on, the overlay stays up on a ready screen — this is
- * their first launch and they have nothing else. When a provider of their own
- * carries inference, the overlay is not warranted: the composer strip (keyed on
- * the same notice flag) offers the free models without interrupting.
+ * The backend tracks the introduction once per identity across windows and reinstalls.
+ * Show the ready screen when inference uses the free tier. With another provider,
+ * the composer strip offers free models without interrupting setup.
  */
 async function applyFreeTierIntro(ctx: OnboardingContext, runtime: RuntimeReadinessResult) {
   setFreeTierRoute(runtime.freeTier)
@@ -1140,6 +1133,10 @@ async function openSignInUrl(url: string) {
 }
 
 export async function startProviderOAuth(provider: OAuthProvider, ctx: OnboardingContext) {
+  if (!providerAvailable(provider.id)) {
+    return
+  }
+
   ctx = captureContext(ctx)
   const generation = flowGeneration
   flowScope = ctx.scope

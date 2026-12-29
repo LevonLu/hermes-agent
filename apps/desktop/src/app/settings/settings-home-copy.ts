@@ -63,8 +63,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: 'Your account and data',
-        description: 'Who is signed in, your plan, what you have used, and your past chats.'
+        title: 'Usage and data',
+        description: 'Review usage, manage conversations and back up your agent.'
       },
       models: {
         title: 'Models',
@@ -89,7 +89,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: 'How much AI you have used, by model and by agent',
       sessions: 'Archiving old chats, and where new chats start',
       models: 'Main model, fallback chain, subagent delegation, and auxiliary models',
-      backup: 'Back up your settings, or move them to another computer',
+      backup: 'Save this agent to a file',
       providers: 'Manage the accounts and API keys the active agent uses to access AI models.',
       appearance: 'Light or dark, text size, language and background',
       notifications: 'Alerts when Hermes needs you, and its sounds',
@@ -118,8 +118,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: 'Votre compte et vos données',
-        description: 'Qui est connecté, votre forfait, ce que vous avez utilisé et vos conversations passées.'
+        title: 'Utilisation et données',
+        description: 'Consultez votre utilisation, gérez vos conversations et sauvegardez votre agent.'
       },
       models: {
         title: 'Modèles',
@@ -145,7 +145,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: 'La quantité d’IA utilisée, par modèle et par agent',
       sessions: 'L’archivage des anciennes conversations et le point de départ des nouvelles',
       models: 'Modèle principal, chaîne de secours, délégation et modèles auxiliaires',
-      backup: 'Sauvegardez vos réglages ou transférez-les vers un autre ordinateur',
+      backup: 'Enregistrer cet agent dans un fichier',
       providers: 'Gérez les comptes et les clés API que l’agent actif utilise pour accéder aux modèles d’IA.',
       appearance: 'Clair ou sombre, taille du texte, langue et arrière-plan',
       notifications: 'Les alertes quand Hermes a besoin de vous, et ses sons',
@@ -174,8 +174,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: 'Dein Konto und deine Daten',
-        description: 'Wer angemeldet ist, dein Tarif, deine Nutzung und deine bisherigen Chats.'
+        title: 'Nutzung und Daten',
+        description: 'Nutzung einsehen, Chats verwalten und den Agenten sichern.'
       },
       models: {
         title: 'Modelle',
@@ -200,7 +200,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: 'Wie viel KI du genutzt hast, nach Modell und Agent',
       sessions: 'Alte Chats archivieren und wo neue Chats beginnen',
       models: 'Hauptmodell, Fallback-Kette, Subagenten-Delegation und Hilfsmodelle',
-      backup: 'Sichere deine Einstellungen oder übertrage sie auf einen anderen Computer',
+      backup: 'Diesen Agenten in einer Datei sichern',
       providers:
         'Verwalte die Konten und API-Schlüssel, die der aktive Agent für den Zugriff auf KI-Modelle verwendet.',
       appearance: 'Hell oder dunkel, Textgröße, Sprache und Hintergrund',
@@ -230,8 +230,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: 'Tu cuenta y tus datos',
-        description: 'Quién ha iniciado sesión, tu plan, lo que has usado y tus chats anteriores.'
+        title: 'Uso y datos',
+        description: 'Consulta el uso, gestiona tus conversaciones y guarda una copia de tu agente.'
       },
       models: {
         title: 'Modelos',
@@ -257,7 +257,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: 'Cuánta IA has usado, por modelo y por agente',
       sessions: 'Archivar chats antiguos y dónde empiezan los nuevos',
       models: 'Modelo principal, cadena de respaldo, delegación y modelos auxiliares',
-      backup: 'Haz copia de seguridad de tus ajustes o muévelos a otro ordenador',
+      backup: 'Guardar el agente en un archivo',
       providers: 'Gestiona las cuentas y claves API que el agente activo usa para acceder a los modelos de IA.',
       appearance: 'Claro u oscuro, tamaño del texto, idioma y fondo',
       notifications: 'Avisos cuando Hermes te necesita, y sus sonidos',
@@ -286,8 +286,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: 'アカウントとデータ',
-        description: 'サインインしているユーザー、プラン、使用量、過去のチャット。'
+        title: '使用状況とデータ',
+        description: '使用量の確認、会話の管理、エージェントのバックアップができます。'
       },
       models: {
         title: 'モデル',
@@ -312,7 +312,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: 'モデル別・エージェント別の AI 使用量',
       sessions: '古いチャットのアーカイブと、新しいチャットの開始場所',
       models: 'メインモデル、フォールバック順序、サブエージェント、補助モデル',
-      backup: '設定をバックアップしたり、別のコンピューターに移行できます',
+      backup: 'このエージェントをファイルに保存します',
       providers: 'アクティブなエージェントが AI モデルへのアクセスに使うアカウントと API キーを管理します。',
       appearance: 'ライトまたはダーク、文字サイズ、言語、背景',
       notifications: 'Hermes があなたを必要とするときの通知とサウンド',
@@ -339,8 +339,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: '你的账户与数据',
-        description: '谁已登录、你的套餐、你的用量，以及过去的对话。'
+        title: '用量与数据',
+        description: '查看模型用量，管理对话历史和智能体备份。'
       },
       models: {
         title: '模型',
@@ -365,7 +365,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: '你已使用的 AI 用量，按模型和智能体划分',
       sessions: '归档旧对话，以及新对话的起始位置',
       models: '主模型、回退链、子智能体委派与辅助模型',
-      backup: '备份你的设置，或将其迁移到另一台计算机',
+      backup: '将当前智能体备份到文件',
       providers: '管理当前智能体用于访问 AI 模型的账户和 API 密钥。',
       appearance: '浅色或深色、文字大小、语言和背景',
       notifications: 'Hermes 需要你时的提醒，以及提示音',
@@ -392,8 +392,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: '你的帳戶與資料',
-        description: '誰已登入、你的方案、你的用量，以及過去的對話。'
+        title: '用量與資料',
+        description: '查看模型用量，管理對話記錄與代理程式備份。'
       },
       models: {
         title: '模型',
@@ -418,7 +418,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: '你已使用的 AI 用量，依模型和智慧體劃分',
       sessions: '封存舊對話，以及新對話的起始位置',
       models: '主模型、回退鏈、子智慧體委派與輔助模型',
-      backup: '備份你的設定，或將其移轉到另一台電腦',
+      backup: '將目前的代理程式備份到檔案',
       providers: '管理目前智慧體用於存取 AI 模型的帳戶和 API 金鑰。',
       appearance: '淺色或深色、文字大小、語言和背景',
       notifications: 'Hermes 需要你時的提醒，以及提示音',
@@ -447,8 +447,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: 'Аккаунт и данные',
-        description: 'Кто вошёл, ваш тариф, что вы использовали и прошлые чаты.'
+        title: 'Использование и данные',
+        description: 'Проверяйте расход, управляйте чатами и сохраняйте резервные копии агента.'
       },
       models: {
         title: 'Модели',
@@ -474,7 +474,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: 'Сколько ИИ вы использовали, по моделям и агентам',
       sessions: 'Архивирование старых чатов и место начала новых',
       models: 'Основная модель, цепочка резервов, делегирование и вспомогательные модели',
-      backup: 'Создайте резервную копию настроек или перенесите их на другой компьютер',
+      backup: 'Сохранить агента в файл',
       providers: 'Управляйте аккаунтами и ключами API, которые активный агент использует для доступа к моделям ИИ.',
       appearance: 'Светлая или тёмная тема, размер текста, язык и фон',
       notifications: 'Уведомления, когда Hermes нужен вам, и их звуки',
@@ -502,8 +502,8 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
     },
     sections: {
       account: {
-        title: 'حسابك وبياناتك',
-        description: 'من سجّل الدخول، وخطتك، وما استخدمته، ومحادثاتك السابقة.'
+        title: 'الاستخدام والبيانات',
+        description: 'راجع الاستخدام وأدر المحادثات واحفظ نسخة احتياطية من وكيلك.'
       },
       models: {
         title: 'النماذج',
@@ -529,7 +529,7 @@ const COPY: Record<BundledLocale, SettingsHomeCopy> = {
       usage: 'مقدار الذكاء الاصطناعي الذي استخدمته، حسب النموذج والوكيل',
       sessions: 'أرشفة المحادثات القديمة وأين تبدأ المحادثات الجديدة',
       models: 'النموذج الرئيسي وسلسلة البدائل وتفويض الوكلاء الفرعيين والنماذج المساعدة',
-      backup: 'احتفظ بنسخة احتياطية من إعداداتك أو انقلها إلى حاسوب آخر',
+      backup: 'حفظ نسخة احتياطية من هذا الوكيل في ملف',
       providers: 'إدارة الحسابات ومفاتيح API التي يستخدمها الوكيل النشط للوصول إلى نماذج الذكاء الاصطناعي.',
       appearance: 'فاتح أو داكن، وحجم النص، واللغة، والخلفية',
       notifications: 'التنبيهات عندما يحتاجك Hermes، وأصواتها',

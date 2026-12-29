@@ -1,3 +1,4 @@
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { cloudMachinesCopy } from '@/app/settings/cloud-machines-copy'
 import { getRuntimeI18nLocale } from '@/i18n/runtime'
 import type { CloudSignInRequiredError } from '@/lib/browser-transport'
@@ -26,6 +27,10 @@ const copy = () => cloudMachinesCopy(getRuntimeI18nLocale())
 /** The sign-in prompt for a refused Nous login (one per machine; a repeat replaces it). Its button
  *  starts the sign-in and retires the prompt; the machine's next good answer retires it too. */
 export function offerNousSignIn(refusal: CloudSignInRequiredError) {
+  if (!nousAccountEnabled()) {
+    return
+  }
+
   const id = cloudSignInNoticeId(refusal.connectionId)
   markCloudSignInRefused(refusal.connectionId, refusal)
 
@@ -53,6 +58,10 @@ export function cloudSignInAnswered(connectionId: string) {
 /** The Nous sign-in, where it can run: only the main window mounts onboarding, so a pop-out's
  *  button asks the main window for it (electron/cloud-signin-window.ts). */
 export function runCloudNousSignIn() {
+  if (!nousAccountEnabled()) {
+    return
+  }
+
   const request = window.hermesDesktop?.requestCloudSignIn
 
   if (isAuxiliaryWindow() && request) {

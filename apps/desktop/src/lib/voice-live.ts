@@ -9,6 +9,7 @@ import {
   resolveOwnerNow
 } from '@/api/client'
 import { hermesApi } from '@/hermes'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { LiveCommentaryQueue } from '@/lib/voice-live-commentary'
 import { LiveUtteranceHold } from '@/lib/voice-live-utterance-hold'
 import { decodeServerEvent, encodeClientEvent, type LiveWireProtocol, parseWireProtocol } from '@/lib/voice-live-wire'
@@ -287,16 +288,22 @@ function parseEngineStatus(raw: unknown): LiveEngineStatus | undefined {
   const held =
     record.credentials && typeof record.credentials === 'object' ? (record.credentials as Record<string, unknown>) : null
 
+  const managed = record.auth === 'nous' || record.source === 'Nous subscription'
+
+  if (!nousAccountEnabled() && managed) {
+    return { available: false, model: '', reason: null, source: null, voice: '' }
+  }
+
   return {
     ...((LIVE_AUTH_MODES as readonly unknown[]).includes(record.auth) && { auth: record.auth as LiveAuthMode }),
     ...(held && {
       credentials: {
         apiKey: held.api_key === true,
-        ...(typeof held.nous === 'boolean' && { nous: held.nous }),
+        ...(nousAccountEnabled() && typeof held.nous === 'boolean' && { nous: held.nous }),
         subscription: held.subscription === true
       }
     }),
-    ...((record.nous_login === 'ready' || record.nous_login === 'refresh') && { nousLogin: record.nous_login }),
+    ...(nousAccountEnabled() && (record.nous_login === 'ready' || record.nous_login === 'refresh') && { nousLogin: record.nous_login }),
     available: Boolean(record.available),
     model: typeof record.model === 'string' ? record.model : '',
     reason: typeof record.reason === 'string' ? record.reason : null,

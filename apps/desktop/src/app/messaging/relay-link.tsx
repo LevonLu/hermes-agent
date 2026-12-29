@@ -10,12 +10,14 @@ import {
   type MessagingPlatformInfo,
   type RelayLinkCode,
   type RelayLinkedAccount,
+  type RelayLinksResponse,
   requestRelayLink,
   unlinkRelayAccount
 } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { openExternalLink } from '@/lib/external-link'
 import { Copy, ExternalLink, QrCode } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { confirmInScope } from '@/store/confirm'
 import { notify, notifyError } from '@/store/notifications'
 import { usePortalShell } from '@/store/shell-variant'
@@ -83,29 +85,31 @@ export function RelayLinkSetup({
   const portal = usePortalShell()
   const r = t.messaging.relayLink
   const scopeDetails = useScopeConfirmDetails()
-  const [accounts, setAccounts] = useState<null | RelayLinkedAccount[]>(null)
-  const [botUrl, setBotUrl] = useState<null | string>(null)
+  const [links, setLinks] = useState<null | RelayLinksResponse>(null)
   const [link, setLink] = useState<null | RelayLinkCode>(null)
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [portalUrl, setPortalUrl] = useState<null | string>(null)
+  const row = links?.platforms.find(entry => entry.platform === platform.id)
+  const accounts = row?.accounts ?? []
+  const botUrl = row?.bot_url ?? null
+  const managed = links?.managed_by === 'portal'
+  const portalUrl = managed && nousAccountEnabled() ? links.portal_url : null
   // Accounts linked when the code was minted: only an id not in this set proves a new link.
   const linkedBefore = useRef<Set<string>>(new Set())
 
   const loadAccounts = useCallback(async () => {
     try {
       const response = await getRelayLinks(scopeProfile)
-      const row = response.platforms.find(entry => entry.platform === platform.id)
-      setPortalUrl(response.managed_by === 'portal' ? (response.portal_url ?? null) : null)
-      setAccounts(row?.accounts ?? [])
-      setBotUrl(row?.bot_url ?? null)
+      setLinks(response)
       setError('')
 
-      return row?.accounts ?? []
+      // A hidden Portal action must never fall back to minting an ownerless code.
+      return response.managed_by === 'portal'
+        ? null
+        : response.platforms.find(entry => entry.platform === platform.id)?.accounts ?? []
     } catch (loadError) {
-      setAccounts(null)
       setError(relayErrorText(loadError))
 
       return null
@@ -272,7 +276,7 @@ export function RelayLinkSetup({
             <Badge variant="success">{r.badge}</Badge>
           </div>
           <p className="mt-1 text-[length:var(--conversation-caption-font-size)] leading-(--conversation-caption-line-height) text-(--ui-text-tertiary)">
-            {portalUrl ? r.managedIntro : r.intro(platform.name)}
+            {portalUrl ? r.managedIntro : managed ? r.managed : r.intro(platform.name)}
           </p>
         </div>
         {portalUrl && (
@@ -281,21 +285,21 @@ export function RelayLinkSetup({
             {r.openPortal}
           </Button>
         )}
-        {!portalUrl && !link && (
+        {!managed && !link && (
           <Button disabled={busy} onClick={() => void start()} size="sm">
             <QrCode />
-            {accounts && accounts.length > 0 ? r.linkAnother(platform.name) : r.link(platform.name)}
+            {accounts.length > 0 ? r.linkAnother(platform.name) : r.link(platform.name)}
           </Button>
         )}
       </div>
 
-      {accounts && accounts.length > 0 && (
+      {accounts.length > 0 && (
         <div className="mt-3 grid gap-1">
           <span className="text-xs text-muted-foreground">{r.linkedAccounts}</span>
           {accounts.map(account => (
             <div className="flex items-center justify-between gap-2" key={account.platformUserId}>
               <span className="truncate text-sm">{accountLabel(account)}</span>
-              {!portalUrl && (
+              {!managed && (
                 <Button onClick={() => void unlink(account)} size="sm" variant="ghost">
                   {r.unlink}
                 </Button>

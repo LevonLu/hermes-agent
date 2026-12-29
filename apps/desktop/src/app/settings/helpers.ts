@@ -1,8 +1,9 @@
+import { nousAccountEnabled, providerAvailable } from '@/lib/nous-account'
 import { foldPersonalityName } from '@/lib/personalities'
 import { asText, normalize } from '@/lib/text'
 import { LIVE_ENGINE_SIGN_IN } from '@/lib/voice-live'
 import { localShowReasoning } from '@/store/reasoning-disclosure'
-import type { ConfigFieldSchema, HermesConfig, HermesConfigRecord, ToolsetInfo } from '@/types/hermes'
+import type { ConfigFieldSchema, EnvVarInfo, HermesConfig, HermesConfigRecord, ToolProvider, ToolsetInfo } from '@/types/hermes'
 
 import { BUILTIN_PERSONALITIES, ENUM_OPTIONS, PROVIDER_GROUPS, SECTIONS } from './constants'
 
@@ -18,6 +19,15 @@ export const toolsetDisplayLabel = (toolset: Pick<ToolsetInfo, 'label' | 'name'>
   stripToolsetLabel(asText(toolset.label || toolset.name))
 
 export const toolNames = (t: ToolsetInfo) => (Array.isArray(t.tools) ? t.tools.map(asText).filter(Boolean) : [])
+
+export function toolProviderAvailable(row: ToolProvider): boolean {
+  return (
+    nousAccountEnabled() ||
+    (!row.requires_nous_auth &&
+      !row.managed_nous_feature &&
+      [row.name, row.stt_provider, row.tts_provider].every(providerAvailable))
+  )
+}
 
 export const withoutKey = <T>(record: Record<string, T>, key: string) => {
   const next = { ...record }
@@ -58,6 +68,10 @@ export const providerGroup = (key: string) => {
   }
 
   return best?.name ?? 'Other'
+}
+
+export function credentialAvailable(key: string, info: EnvVarInfo): boolean {
+  return nousAccountEnabled() || [info.provider, info.provider_label, providerGroup(key)].every(providerAvailable)
 }
 
 export const providerMeta = (name: string) =>
@@ -216,7 +230,7 @@ export function voiceFieldVisible(key: string, config: HermesConfigRecord): bool
 
   const effective = selected === 'nous' ? 'openai' : selected || fallback
 
-  return provider === effective
+  return providerAvailable(selected) && provider === effective
 }
 
 export function inferFieldSchema(value: unknown): ConfigFieldSchema {
@@ -500,7 +514,9 @@ export function enumOptionsFor(
 
   const current = asText(value)
 
-  return current && !opts.includes(current) ? [...opts, current] : opts
+  const choices = current && !opts.includes(current) ? [...opts, current] : opts
+
+  return key === 'tts.provider' || key === 'stt.provider' ? choices.filter(providerAvailable) : choices
 }
 
 // `context.engine` values that select the built-in compressor: unset, and the `default` placeholder older

@@ -7,7 +7,6 @@ import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
 import { DOCS_URL } from '@/lib/docs'
 import { openExternalLink } from '@/lib/external-link'
-import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import {
   Activity,
   Archive,
@@ -27,6 +26,7 @@ import {
 } from '@/lib/icons'
 import type { IconComponent } from '@/lib/icons'
 import { IS_MAC } from '@/lib/keybinds/combo'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { Codecs, persistentAtom } from '@/lib/persisted'
 import { openCommandPalettePage } from '@/store/command-palette'
 import { $activeConnectionId } from '@/store/connections'
@@ -38,6 +38,7 @@ import { PageHeader } from '../redesign/page-header'
 import { PageCard } from '../redesign/page-section'
 import { PROFILES_ROUTE, SETTINGS_ROUTE } from '../routes'
 
+import { backupOnly as isBackupOnly } from './backup-palette'
 import { PLUGINS_NAV_ICON, usePluginSettingsEntries } from './plugin-settings'
 import { SettingsContent } from './primitives'
 import { redesignSettingsLabels } from './redesign-navigation'
@@ -138,9 +139,8 @@ export function SettingsHome() {
   const activeProfile = useStore($activeGatewayProfile)
   const pluginEntries = usePluginSettingsEntries()
   const navigate = useNavigate()
-  // A Webapp Hermes Cloud serves is backup only: that tab IS a cloud agent (settings/index.tsx).
-  const cloudServed = servedByHermesCloud()
-  const backupLabel = cloudServed ? t.settings.nav.backupOnly : t.settings.nav.backup
+  const backupOnly = isBackupOnly()
+  const backupLabel = backupOnly ? t.settings.nav.backupOnly : t.settings.nav.backup
 
   const openTab = (tab: string) => void navigate(`${SETTINGS_ROUTE}?tab=${tab}`)
   const openProviders = () =>
@@ -160,13 +160,17 @@ export function SettingsHome() {
       title: copy.sections.account.title,
       description: copy.sections.account.description,
       rows: [
-        {
-          id: 'billing',
-          label: labels.billing,
-          description: copy.rows.billing,
-          icon: Users,
-          onSelect: () => openTab('billing')
-        },
+        ...(nousAccountEnabled()
+          ? [
+              {
+                id: 'billing' as const,
+                label: labels.billing,
+                description: copy.rows.billing,
+                icon: Users,
+                onSelect: () => openTab('billing')
+              }
+            ]
+          : []),
         {
           id: 'usage',
           label: labels.usage,
@@ -185,7 +189,7 @@ export function SettingsHome() {
           id: 'backup',
           label: backupLabel,
           description: copy.rows.backup,
-          icon: cloudServed ? Archive : CloudUpload,
+          icon: backupOnly ? Archive : CloudUpload,
           onSelect: () => openTab('backup')
         }
       ]

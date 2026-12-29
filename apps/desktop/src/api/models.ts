@@ -1,5 +1,6 @@
 import type { ModelOptionsResult } from '@hermes/shared'
 
+import { availableModelOptions } from '@/lib/nous-account'
 import type {
   AnalyticsResponse,
   AuxiliaryModelsResponse,
@@ -33,7 +34,7 @@ export function getUsageAnalytics(days = 30, profile?: ProfileScope): Promise<An
   })
 }
 
-export function getGlobalModelOptions(
+export async function getGlobalModelOptions(
   opts?: {
     refresh?: boolean
     pickerUsage?: boolean
@@ -60,11 +61,13 @@ export function getGlobalModelOptions(
     params.set('explicit_only', '1')
   }
 
-  return window.hermesDesktop.api<ModelOptionsResult>({
+  const result = await window.hermesDesktop.api<ModelOptionsResult>({
     ...capabilityScoped(profile),
     path: params.size > 0 ? `/api/model/options?${params.toString()}` : '/api/model/options',
     timeoutMs: STARTUP_REQUEST_TIMEOUT_MS
   })
+
+  return availableModelOptions(result)
 }
 
 export interface RecommendedDefaultModel {

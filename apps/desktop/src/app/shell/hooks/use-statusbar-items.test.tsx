@@ -501,8 +501,19 @@ describe('free-tier Sign in in every interface mode', () => {
 
   afterEach(() => {
     $freeTierStatus.set(null)
+    vi.unstubAllGlobals()
     setOnboardingSurfaceActive('onboarding', false)
     setInterfaceMode('advanced')
+  })
+
+  it('omits the sign-in chip and its visibility menu entry for an account-free client', () => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    $freeTierStatus.set(freeTier(true))
+    const { leftStatusbarItems, statusbarItems } = renderStatusbarItems()
+    const chip = [...leftStatusbarItems, ...statusbarItems].find(item => item.id === 'free-tier')
+
+    expect(chip?.hidden ?? true).toBe(true)
+    expect(chip?.toggleLabel).toBeUndefined()
   })
 
   it.each(INTERFACE_MODES)('shows the Sign in chip to a signed-out free-tier user in %s mode', mode => {

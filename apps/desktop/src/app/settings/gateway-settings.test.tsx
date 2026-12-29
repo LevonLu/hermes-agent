@@ -577,6 +577,22 @@ describe('GatewaySettings', () => {
     })
   })
 
+  it('ignores a saved cloud draft without changing it or hiding self-hosted gateways', async () => {
+    Object.assign(window.hermesDesktop, { nousAccountEnabled: false })
+    getConnectionConfig.mockResolvedValue({ ...localConnection, mode: 'cloud', remoteUrl: 'https://team.hermes.cloud' })
+
+    render(<GatewaySettings />)
+
+    const gateway = en.settings.gateway
+    expect(await screen.findByText(gateway.localTitle)).toBeTruthy()
+    expect(screen.getByText(gateway.remoteTitle)).toBeTruthy()
+    expect(screen.getByText(gateway.sshTitle)).toBeTruthy()
+    expect(screen.queryByText(gateway.cloudTitle)).toBeNull()
+    expect(cloudStatus).not.toHaveBeenCalled()
+    expect(cloudDiscover).not.toHaveBeenCalled()
+    expect(saveConnectionConfig).not.toHaveBeenCalled()
+  })
+
   it('loads the machine-level connection config (no profile scoping)', async () => {
     render(<GatewaySettings />)
     expect(await screen.findByText(en.settings.gateway.localTitle)).toBeTruthy()

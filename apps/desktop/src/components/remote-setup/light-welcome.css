@@ -1,7 +1,7 @@
 /* Light is shown before the shell has a connected stage. Use its own veil and the
    Throne illustration from the onboarding design (812:3166), not a mock sidebar. */
 .light-setup [data-step='welcome'] {
-  max-inline-size: var(--portal-column-landing, 40rem);
+  max-inline-size: min(var(--portal-column-landing, 40rem), 28rem);
 }
 
 .light-setup [data-step='account'] {

@@ -517,6 +517,43 @@ describe('ModelSettings', () => {
     )
   })
 
+  it('keeps other model providers selectable without reviving an old Nous assignment', async () => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    try {
+      getGlobalModelOptions.mockResolvedValue({
+        providers: [{ name: 'OpenAI', slug: 'openai', models: ['my-model'], authenticated: true }]
+      })
+      getAuxiliaryModels.mockResolvedValue({
+        main: { provider: 'nous', model: 'hermes-4' },
+        tasks: [
+          { task: 'vision', provider: 'nous', model: 'hermes-4', base_url: 'https://portal.example/', reasoning_effort: null },
+          {
+            task: 'side_task',
+            provider: 'auto',
+            model: '',
+            inherit_from: 'vision',
+            label: 'Side model',
+            effective: { provider: 'nous', model: 'hermes-4' }
+          }
+        ]
+      })
+
+      renderModelSettings()
+      expect(await screen.findByText('Side model')).toBeTruthy()
+      expect(screen.queryByText(/\bnous\b|hermes-4|portal\.example/i)).toBeNull()
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Change' }))[0])
+      const apply = (await screen.findAllByRole('button', { name: 'Apply' })).at(-1) as HTMLButtonElement
+      expect(apply.disabled).toBe(true)
+
+      fireEvent.click((await screen.findAllByRole('combobox'))[0])
+      expect(await screen.findByRole('option', { name: 'OpenAI' })).toBeTruthy()
+      expect(screen.queryByRole('option', { name: /nous/i })).toBeNull()
+      expect(setModelAssignment).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('edits auxiliary reasoning effort and applies it with the assignment', async () => {
     getAuxiliaryModels.mockResolvedValueOnce({
       main: { provider: 'nous', model: 'hermes-4' },
@@ -1051,6 +1088,29 @@ describe('ModelSettings MoA slots on providers that are not set up', () => {
     await waitFor(() => expect(getUnconfiguredModelOptions).toHaveBeenCalled())
     await act(async () => {})
   }
+
+  it('keeps a saved account route out of the MoA picker and preserves third-party open models', async () => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    try {
+      const open = { name: 'OpenRouter', slug: 'openrouter', models: ['NousResearch/Hermes'], authenticated: true }
+      answer([open], [open])
+      getMoaModels.mockResolvedValue({
+        default_preset: 'default',
+        active_preset: '',
+        presets: { default: { ...preset, aggregator: { provider: 'openrouter', model: 'NousResearch/Hermes' } } }
+      })
+      act(() => $shellChoice.set(true))
+      renderMoa()
+      await settled()
+
+      expect(row('Reference 1').queryByText(/\bnous\b|hermes-4/i)).toBeNull()
+      expect(row('Reference 1').getByRole('combobox').hasAttribute('disabled')).toBe(false)
+      expect(row(en.moaAggregator).getByText('openrouter · NousResearch/Hermes')).toBeTruthy()
+      expect(saveMoaModels).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 
   it('marks each slot on a provider listed as not connected, including the aggregator, and links to Providers', async () => {
     act(() => $shellChoice.set(true))
