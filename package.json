@@ -1,0 +1,49 @@
+{
+  "name": "hermes-light-client",
+  "version": "1.1.2",
+  "description": "Remote-only Hermes Desktop client extracted from Hermes Agent v1.1.2.",
+  "private": true,
+  "scripts": {
+    "preinstall": "node scripts/check-tools.mjs",
+    "build": "node scripts/client.mjs build",
+    "start": "node scripts/client.mjs start",
+    "dev": "node scripts/client.mjs dev",
+    "pack": "node scripts/client.mjs pack",
+    "typecheck": "pnpm --filter @hermes/shared typecheck && pnpm --filter hermes typecheck",
+    "test": "pnpm --filter hermes test:remote",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "1.65.0",
+    "@types/js-yaml": "4.0.9",
+    "@types/react": "19.3.3",
+    "clsx": "2.1.1",
+    "eslint-plugin-perfectionist": "5.14.0",
+    "eslint-plugin-unused-imports": "4.4.1",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "react": "19.3.1",
+    "tailwind-merge": "3.7.3",
+    "tsrs": "7.1.0-beta.tsrs2",
+    "typescript": "6.0.3",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=26",
+    "pnpm": "^12",
+    "npm": "npm is refused here: run pnpm install --frozen-lockfile at the repository root"
+  },
+  "dependencies": {
+    "js-yaml": "4.3.2",
+    "semver": "7.8.6"
+  },
+  "upstream": {
+    "repository": "https://github.com/NousResearch/hermes-agent",
+    "revision": "d8778557d325ba4ad5c7da02ec9717c7e7b72e66",
+    "version": "1.1.2"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "type": "module"
+}

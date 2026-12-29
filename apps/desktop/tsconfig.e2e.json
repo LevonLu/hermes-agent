@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "node",
+      "@playwright/test"
+    ],
+    "allowImportingTsExtensions": true,
+    "composite": true,
+    "noEmit": false
+  },
+  "files": [
+    "electron/backend-discovery.ts"
+  ],
+  "include": [
+    "e2e",
+    "../../tests-js/scripts"
+  ],
+  "exclude": [
+    "src",
+    "electron"
+  ]
+}
