@@ -1,13 +1,13 @@
 {
   "name": "hermes",
-  "productName": "Hermes",
+  "productName": "Hermes Light",
   "private": true,
   "version": "1.1.2",
   "description": "Hermes Light remote desktop client",
   "author": "Nous Research",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/NousResearch/hermes-agent.git"
+    "url": "git+https://github.com/LevonLu/hermes-agent.git"
   },
   "type": "module",
   "main": "dist/electron-main.mjs",
@@ -31,7 +31,7 @@
     "start": "node ../../scripts/client.mjs start",
     "dev": "node ../../scripts/client.mjs dev",
     "pack": "node ../../scripts/client.mjs pack",
-    "test:remote": "vitest run --maxWorkers=3 electron/ssh-gateway-attach.test.ts electron/ssh-binary.test.ts electron/ssh-key-setup.test.ts electron/ssh-connection.test.ts electron/primary-backend-startup.test.ts electron/first-run-setup-main-process.test.ts src/components/desktop-install-overlay.test.tsx electron/light-startup.test.ts electron/connection-registry.test.ts electron/light-tools.test.ts electron/light-git-prompt.test.ts scripts/light-git.test.mjs electron/connection-config.test.ts electron/ssh-gateway-named-profile.test.ts src/contrib/runtime-loader.test.ts src/components/boot-failure-ssh-gateway.test.ts"
+    "test:remote": "vitest run --maxWorkers=3 electron/ssh-gateway-attach.test.ts electron/ssh-binary.test.ts electron/ssh-key-setup.test.ts electron/ssh-connection.test.ts electron/primary-backend-startup.test.ts electron/first-run-setup-main-process.test.ts src/components/desktop-install-overlay.test.tsx electron/light-startup.test.ts electron/connection-registry.test.ts electron/light-tools.test.ts electron/light-git-prompt.test.ts scripts/light-git.test.mjs electron/connection-config.test.ts electron/ssh-gateway-named-profile.test.ts src/contrib/runtime-loader.test.ts src/components/boot-failure-ssh-gateway.test.ts src/lib/nous-account.test.ts src/store/provider-auth-health.test.ts src/app/settings/onboarding-settings.test.tsx src/app/settings/providers-settings.test.tsx src/app/settings/settings-home.test.tsx src/app/settings/gateway-settings.test.tsx src/components/onboarding/guide.test.tsx src/components/onboarding/index.test.tsx"
   },
   "dependencies": {
     "@assistant-ui/core": "0.2.23",

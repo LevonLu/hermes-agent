@@ -1,0 +1,144 @@
+name: Hermes Light Windows x64
+
+on:
+  workflow_call:
+  push:
+    branches: [hermes-light]
+  pull_request:
+    branches: [hermes-light]
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      commit: ${{ steps.plan.outputs.commit }}
+      version: ${{ steps.plan.outputs.version }}
+      revision: ${{ steps.plan.outputs.revision }}
+      bundle: light-source-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.sha || 'hermes-light' }}
+          persist-credentials: false
+      - name: Test frontend import and conflict handling
+        run: python3 -B scripts/ci/test_sync_light.py
+      - name: Check the latest stable release and prepare a local commit
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/ci/sync_light.py
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.plan.outputs.commit != steps.plan.outputs.base
+        with:
+          name: light-source-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/light.bundle
+          if-no-files-found: error
+          retention-days: 7
+
+  windows:
+    needs: prepare
+    if: needs.prepare.outputs.commit != ''
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      BUILD_COMMIT: ${{ needs.prepare.outputs.commit }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      HERMES_HOME: ${{ runner.temp }}\light-test-home
+      HERMES_RUNTIME_DIR: ${{ runner.temp }}\light-test-runtime
+    outputs:
+      artifact: hermes-light-win-x64-${{ github.run_attempt }}
+      setup: ${{ steps.verify.outputs.setup }}
+      portable: ${{ steps.verify.outputs.portable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.base }}
+          persist-credentials: false
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.prepare.outputs.commit != needs.prepare.outputs.base
+        with:
+          name: ${{ needs.prepare.outputs.bundle }}
+          path: ${{ runner.temp }}
+      - name: Check out the exact frontend candidate
+        run: |
+          if ($env:BUILD_COMMIT -ne (git rev-parse HEAD)) {
+            git fetch --no-tags "$env:RUNNER_TEMP\light.bundle" HEAD
+            if ($LASTEXITCODE) { throw 'Could not fetch the frontend update' }
+            git checkout --detach $env:BUILD_COMMIT
+          }
+          if ($LASTEXITCODE -or $env:BUILD_COMMIT -ne (git rev-parse HEAD)) { throw 'Unexpected source commit' }
+      - run: .\client.ps1 install
+      - run: .\client.ps1 typecheck
+      - run: .\client.ps1 test
+      - name: Package the frontend and verify the release stamp
+        run: |
+          # A scheduled caller runs on main. The payload belongs to the Light checkout.
+          $env:GITHUB_SHA = $env:BUILD_COMMIT
+          $env:GITHUB_REF_NAME = 'hermes-light'
+          .\client.ps1 pack
+          $stamp = Get-Content -LiteralPath 'apps\desktop\release\win-unpacked\resources\install-stamp.json' -Raw | ConvertFrom-Json
+          if ($stamp.commit -ne $env:BUILD_COMMIT -or $stamp.baseVersion -ne $env:VERSION -or $stamp.dirty) {
+            throw 'Incorrect build identity'
+          }
+          .\scripts\installer.ps1
+      - name: Install silently and launch the installed client with a fresh profile
+        id: verify
+        run: |
+          $prefix = "artifacts\Hermes-Light-$env:VERSION-win-x64"
+          $setup = (Get-Item -LiteralPath "$prefix-Setup.exe").FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'Installed Light'
+          $flags = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR=`"$dir`""
+          $result = Start-Process -FilePath $setup -ArgumentList $flags -WindowStyle Hidden -Wait -PassThru
+          if ($result.ExitCode) { throw "Installation failed ($($result.ExitCode))" }
+          & .\.tools\node\node.exe scripts/smoke.mjs --packaged --installed $dir
+          if ($LASTEXITCODE) { throw 'Installed application failed to start' }
+          "setup=$((Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "portable=$((Get-FileHash -LiteralPath "$prefix.7z").Hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: hermes-light-win-x64-${{ github.run_attempt }}
+          path: |
+            artifacts/*-Setup.exe
+            artifacts/*.7z
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [prepare, windows]
+    if: >-
+      github.repository == 'LevonLu/hermes-agent' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.base }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.prepare.outputs.commit != needs.prepare.outputs.base
+        with:
+          name: ${{ needs.prepare.outputs.bundle }}
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ needs.windows.outputs.artifact }}
+          path: artifacts
+      - name: Verify artifacts, fast-forward hermes-light and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ needs.prepare.outputs.base }}
+          BUILD_COMMIT: ${{ needs.prepare.outputs.commit }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          UPSTREAM: ${{ needs.prepare.outputs.revision }}
+          SETUP: ${{ needs.windows.outputs.setup }}
+          PORTABLE: ${{ needs.windows.outputs.portable }}
+        run: bash scripts/ci/publish-light.sh

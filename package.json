@@ -1,7 +1,7 @@
 {
-  "name": "hermes-light-client",
+  "name": "hermes-light",
   "version": "1.1.2",
-  "description": "Remote-only Hermes Desktop client extracted from Hermes Agent v1.1.2.",
+  "description": "Hermes Light desktop frontend for self-hosted Hermes gateways.",
   "private": true,
   "scripts": {
     "preinstall": "node scripts/check-tools.mjs",

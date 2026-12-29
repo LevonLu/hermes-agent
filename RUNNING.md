@@ -1,6 +1,6 @@
-# Hermes Light 1.1.2 · Windows x64
+# Hermes Light · Windows x64
 
-先解压整个 .7z 压缩包，保留程序旁边的 `resources`、`locales` 和 `scripts` 等目录。
+安装版运行 `*-Setup.exe` 后从开始菜单启动，默认安装到 `%LOCALAPPDATA%\Programs\HermesLight`。便携版请解压整个 .7z 压缩包，保留程序旁边的 `resources`、`locales` 和 `scripts` 等目录。
 
 程序会复用已安装的 Git。缺少时可以打开 [Git for Windows 下载页](https://git-scm.com/download/win)，安装后重启客户端。也可以稍后安装，仍可使用远程聊天。下方 Debian 快捷入口需要 Git for Windows 附带的 OpenSSH。
 
@@ -31,4 +31,6 @@
 
 如需撤销授权，在远端核对并移除与本机 id_ed25519.pub 对应的公钥行。仅删除客户端连接记录不会撤销远端授权。确认仍有其他登录方式后，再删除对应的本机设备密钥。
 
-此构建采用外部更新方式。升级时关闭程序，解压新版本到另一个目录，再从那里运行。保留旧目录即可切回原程序。此包为本地构建，未使用发布者证书签名。
+## 手动更新
+
+从 [GitHub Releases](https://github.com/LevonLu/hermes-agent/releases/latest) 下载 Hermes Light。退出旧版客户端，安装版运行新的安装包，便携版解压到新目录。保留旧版下载文件即可回退。两个版本均未使用发布者证书签名，可用 `Get-FileHash` 比对随包发布的 `SHA256SUMS.txt`。
