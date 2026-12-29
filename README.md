@@ -1,3 +1,7 @@
+> **[Hermes Light](https://github.com/LevonLu/hermes-agent/tree/hermes-light)** · [Windows x64 下载](https://github.com/LevonLu/hermes-agent/releases/latest) · [使用说明](https://github.com/LevonLu/hermes-agent/blob/hermes-light/RUNNING.md)
+>
+> 本 fork 的独立桌面前端在 `hermes-light` 分支维护，可通过 SSH 或 Gateway 地址连接已有的 Hermes。`main` 保留完整 Agent 源码。
+
 <p align="center">
   <a href="https://hermesagent.com/"><img src="assets/banner.png" alt="Hermes Agent" width="100%"></a>
 </p>

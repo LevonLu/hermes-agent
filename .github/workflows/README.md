@@ -830,7 +830,7 @@ gh workflow run install-e2e-red.yml -f run-id=<id> -f dry-run=false
 | Workflow | Triggers | Notes |
 |---|---|---|
 | `bootstrap-installer-build.yml`, **Bootstrap installer build** | `workflow_dispatch` (`ref`, `pin_branch`, `pin_commit`) | Signed Hermes-Setup.exe (Azure Trusted Signing) and notarized Hermes-Setup.dmg. Uploaded as run artifacts only, never published. No caches. |
-| `windows-desktop-installer.yml`, **Windows Desktop Installer** | Daily at 21:17 UTC or manual dispatch on fork `main` | Integrates the latest upstream stable release, builds and verifies the [Windows x64 installer](../../apps/desktop/BUILDING.md#standalone-windows-installer), and publishes a `standalone-vX.Y.Z` release in `LevonLu/hermes-agent`. |
+| `windows-desktop-installer.yml`, **Hermes Light** | Daily at 21:17 UTC or manual dispatch on fork `main` | Calls the [Hermes Light workflow](https://github.com/LevonLu/hermes-agent/blob/hermes-light/.github/workflows/hermes-light.yml) to sync, test and publish only the Windows frontend from `hermes-light`. |
 | `live-providers.yml`, **Live provider canaries** | `push: tags v*`; `workflow_dispatch` (`filter`) | Live calls to real provider APIs, upstream only. Each case skips when its `LIVE_*_API_KEY` secret is missing. Tags pushed by `GITHUB_TOKEN` do not start it, and stable attempt refs (`rc.*`) do not match `v*`. In practice it runs on dispatch or on a `v*` tag a person pushes. `gh workflow run live-providers.yml -f filter='openrouter-anthropic'` |
 | `sandbox-image.yml` | see [standalone](#standalone-pr--main-checks) | Publishes `:v<version>-desktop` and `:desktop` when Stable Release succeeds (`workflow_run`), `:desktop` weekly or on dispatch. |
 | `deploy-site.yml` | see [post-merge](#post-merge-automation-on-main) | The Vercel deploy runs on `release: published` or dispatch. |
@@ -912,7 +912,7 @@ gh workflow run windows-install-update-e2e.yml --ref <branch> -f strict_acceptan
 | `tests.yml` | Tests | R | ci |
 | `windows-bundle-sdk.yml` | Windows bundle SDK | PR (paths), dispatch | none |
 | `windows-desktop-attach-e2e.yml` | Windows Desktop attach E2E | push `wine2e-desktop/**`, dispatch | none |
-| `windows-desktop-installer.yml` | Windows Desktop Installer | daily, dispatch | none |
+| `windows-desktop-installer.yml` | Hermes Light | daily, dispatch | none |
 | `windows-install-update-e2e.yml` | Windows install + update E2E | push `wine2e-install/**`, dispatch, call | tests-os |
 | `windows-venv-e2e.yml` | Windows venv-holder live E2E | push `wine2e/**`, call | stable, canary-e2e |
 
