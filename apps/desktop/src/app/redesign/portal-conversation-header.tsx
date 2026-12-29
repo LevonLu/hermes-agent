@@ -4,8 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 
 import { hudTargetSessionId } from '@/app/hud/handoff'
 import { toggleTerminalPane } from '@/app/right-sidebar/terminal/reveal-focus'
-import { $workspaceIsPage, appViewForPath, isOverlayView } from '@/app/routes'
-import { settingsEntryRoute } from '@/app/settings/last-page'
+import { $workspaceIsPage, appViewForPath, isOverlayView, SETTINGS_ROUTE } from '@/app/routes'
 import { CompactNavButton, CompactNavRow } from '@/app/shell/compact-nav'
 import { useSidebarEdges } from '@/app/shell/titlebar-controls'
 import { TitlebarIcon } from '@/app/shell/titlebar-icon'
@@ -600,7 +599,6 @@ export function PortalSidePanelToggle() {
 function PortalViewMenu() {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const location = useLocation()
   const { right } = useSidebarEdges()
   const compact = useStore($widthClass) === 'compact'
   const terminalOpen = useStore($paneVisible('terminal'))
@@ -647,7 +645,7 @@ function PortalViewMenu() {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate(settingsEntryRoute(location))}>
+        <DropdownMenuItem onSelect={() => navigate(SETTINGS_ROUTE)}>
           <Codicon name="settings-gear" />
           <span>{t.titlebar.openSettings}</span>
         </DropdownMenuItem>

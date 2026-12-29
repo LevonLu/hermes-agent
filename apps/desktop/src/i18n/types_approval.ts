@@ -1,8 +1,6 @@
 export interface ApprovalCopy {
   gatewayDisconnected: string
   sendFailed: string
-  alreadyAnswered: string
-  permanentUnconfirmed: string
   reconnect: string
   timedOutSystemLine: string
   openSafetySettings: string

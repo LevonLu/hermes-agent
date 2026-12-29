@@ -35,15 +35,8 @@ import {
   setVaultSaveLoginRequest,
   setVaultUnlockRequest
 } from '@/store/prompts'
-import { noteRoomMemberSession, roomMemberIsOpen } from '@/store/room-views'
 import { rememberServerRequest } from '@/store/server-requests'
-import {
-  $selectedStoredSessionId,
-  $sessions,
-  lineageAliases,
-  sessionMatchesStoredId,
-  setSessionOwnerHint
-} from '@/store/session'
+import { $selectedStoredSessionId, $sessions, lineageAliases, sessionMatchesStoredId } from '@/store/session'
 import { $focusedSessionIsTile } from '@/store/session-focus'
 import {
   $focusedRuntimeId,
@@ -58,7 +51,6 @@ import { $toursEnabled } from '@/store/tours'
 
 import { approval } from './approval-request'
 import { DEVICE_REQUEST_HANDLERS } from './device-requests'
-import { previewTab } from './room-preview'
 import {
   declineIfSessionStopped,
   type Handler,
@@ -130,7 +122,6 @@ type PreviewSessionRoute = 'ignore' | 'retry' | 'run'
 const WINDOW_OWNED_REQUESTS = new Set([
   'preview.act',
   'preview.read',
-  'preview.tab',
   'terminal.read',
   'theme.apply',
   'window.read',
@@ -211,8 +202,7 @@ function sessionIsActive(
   )
 }
 
-/** This window hosts the session: it is the primary view, an open session tile, or a bot of a group chat
- *  open here. */
+/** This window hosts the session: it is the primary view or an open session tile. */
 export function windowHostsSession(
   sessionId: string,
   activeSessionId: null | string,
@@ -220,8 +210,7 @@ export function windowHostsSession(
 ): boolean {
   return (
     requestNamesActiveSession({ activeSessionId, sessionId, storedIdForRuntimeId }) ||
-    $sessionTiles.get().some(tile => tile.runtimeId === sessionId) ||
-    roomMemberIsOpen(sessionId)
+    $sessionTiles.get().some(tile => tile.runtimeId === sessionId)
   )
 }
 
@@ -942,7 +931,6 @@ export const SERVER_REQUEST_HANDLERS: Record<string, Handler> = {
   'plugin.request': pluginRequest,
   'preview.act': previewAct,
   'preview.read': previewRead,
-  'preview.tab': previewTab,
   secret,
   setup_beat: setupBeat,
   sudo,
@@ -954,19 +942,6 @@ export const SERVER_REQUEST_HANDLERS: Record<string, Handler> = {
   'vault.save_login': vaultSaveLogin,
   'vault.unlock_prompt': vaultUnlockPrompt,
   'window.read': windowRead
-}
-
-/** A group-chat bot's request names its own hidden session, its group chat and its agent: remember them, so
- *  the session counts as open while the group chat is and its files are read from that agent's machine. */
-function noteRoomMember(request: ScopedServerRequest, sessionId: string, roomId: string): void {
-  const { connectionId } = request
-  const profile = normalizeProfileKey(str(request.params.profile) || request.profile)
-
-  noteRoomMemberSession(sessionId, roomId, profile, connectionId ?? '')
-
-  if (connectionId) {
-    setSessionOwnerHint(sessionId, { connectionId, profile })
-  }
 }
 
 /** Dispatch one server→client request; false when the desktop has no handler for its method. */
@@ -982,11 +957,6 @@ export function handleServerRequest(
   }
 
   const sessionId = str(request.params.session_id)
-  const roomId = str(request.params.room_id)
-
-  if (roomId && sessionId) {
-    noteRoomMember(request, sessionId, roomId)
-  }
 
   // Resolve a request's runtime session id to its stored id through the state
   // cache the message stream maintains (rotation-aware: auto-compression

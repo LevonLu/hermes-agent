@@ -101,9 +101,6 @@ const NAVIGATED =
 const UNANSWERED =
   'The page did not answer in time, so no input was sent. Call elements to see whether it is still the same page.'
 
-/** The menu a click opens is not part of the page, so no ref can reach it. */
-const DROPDOWN_MENU = "This dropdown's menu is outside the page. To choose, use type with the option's text."
-
 /** Nothing was sent: the chat went away while its page was waking. */
 const CHAT_CLOSED = 'The chat was closed before the action started.'
 
@@ -585,19 +582,6 @@ function describeDone(action: PreviewActAction, target: string): string {
   return 'clicked ' + target
 }
 
-/** What has focus instead of the located field, or null when the field has it. */
-async function focusedElsewhere(run: PreviewScriptRunner): Promise<null | string> {
-  const probe = await runJson(run, buildFocusProbeScript())
-
-  if (probe.kind !== 'answered') {
-    return 'the page'
-  }
-
-  const { focused, tag } = probe.result as { focused?: boolean; tag?: string }
-
-  return focused === true ? null : String(tag || 'the page')
-}
-
 /** Look at the target, walk the pointer over, and act on it for real. */
 async function driveAction(
   run: PreviewScriptRunner,
@@ -633,12 +617,6 @@ async function driveAction(
 
   await glideTo(input, found.point)
 
-  // Keys and clicks cannot reach a native dropdown's menu, so the engine picks
-  // the option itself.
-  if (action.kind === 'type' && found.tag === 'SELECT') {
-    return runScripted(run, action, SETTLE_MS)
-  }
-
   if (action.kind === 'click') {
     await clickAt(input)
   } else if (action.kind === 'type') {
@@ -665,11 +643,15 @@ async function driveAction(
     // The click is what is supposed to move DOM focus. webContents focus is
     // not that — refuse unless the located editable is now activeElement,
     // before select-all or any character.
-    const elsewhere = await focusedElsewhere(run)
+    const probe = await runJson(run, buildFocusProbeScript())
+    const focused = probe.kind === 'answered' && (probe.result as { focused?: boolean }).focused === true
 
-    if (elsewhere) {
+    if (!focused) {
+      const active =
+        probe.kind === 'answered' ? String((probe.result as { tag?: string }).tag || 'the page') : 'the page'
+
       return {
-        error: `target is not focused (${elsewhere}); nothing typed`,
+        error: `target is not focused (${active}); nothing typed`,
         success: false
       }
     }
@@ -737,12 +719,7 @@ async function driveAction(
     }
   }
 
-  return { ...result, acted, note: hitNote(hit) ?? menuNote(action, found), success: true }
-}
-
-/** Say where the menu went, since the re-read after the click shows no change. */
-function menuNote(action: PreviewActAction, found: PreviewActResult): string | undefined {
-  return action.kind === 'click' && found.tag === 'SELECT' ? DROPDOWN_MENU : undefined
+  return { ...result, acted, note: hitNote(hit), success: true }
 }
 
 /** Flag a click the overlay intercepted, which would otherwise look like a page
@@ -940,15 +917,7 @@ async function actWithChannels(
     return driveScroll(run, input, typed)
   }
 
-  return runScripted(run, typed, typed.kind === 'elements' ? 0 : SETTLE_MS)
-}
-
-/** Let the engine act by itself, with no real input, and re-read the page. */
-async function runScripted(
-  run: PreviewScriptRunner,
-  typed: PreviewActAction,
-  settle: number
-): Promise<PreviewActResult> {
+  const settle = typed.kind === 'elements' ? 0 : SETTLE_MS
   const scripted = await runJson(run, buildScriptedScript(typed, settle))
 
   if (scripted.kind === 'failed') {

@@ -342,7 +342,6 @@ function Harness({
     getRouteToken: () => 'token',
     handleSkinCommand: () => '',
     openMemoryGraph: () => undefined,
-    openPickedSession: () => undefined,
     refreshSessions: async () => undefined,
     requestGateway,
     resumeStoredSession: sessionActions.resumeSession,

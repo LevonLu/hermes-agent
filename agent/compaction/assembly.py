@@ -30,9 +30,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, Optional
 
 from agent.compaction.stubs import elide
-from agent.compaction.attempt import (
-    lean_trigger_limit, tail_cut_pricer, tail_cut_progress_floor, unread_delegation_result_cut,
-)
+from agent.compaction.attempt import lean_trigger_limit, tail_cut_pricer, tail_cut_progress_floor
 from agent.compaction.cut_plan import (
     align_boundary_backward as _cut_align_boundary_backward,
     align_boundary_forward as _cut_align_boundary_forward,
@@ -237,15 +235,11 @@ def _mark_model_only_restatement(row: dict[str, Any]) -> None:
 
 
 def _typed_user_text(content: str) -> str:
-    """A ``/skill``, bundle or auto-load turn as the user typed it (``/skill do X``); other text unchanged.
-    A turn restated after an earlier compaction is still that turn: its replay header comes off first,
-    or a second pass would quote the whole skill body as if the user had written it."""
-    from agent.compaction.attempt import _request_text_as_typed
+    """A ``/skill``, bundle or auto-load turn as the user typed it (``/skill do X``); other text unchanged."""
     from agent.skill_commands import skills_loaded_by_scaffold
     from session_rules.turns import describe_skill_invocation
 
-    request = _request_text_as_typed(content)
-    return (describe_skill_invocation(request, separator=" ") or "") if skills_loaded_by_scaffold(request) else content
+    return (describe_skill_invocation(content, separator=" ") or "") if skills_loaded_by_scaffold(content) else content
 
 
 @dataclass
@@ -408,7 +402,7 @@ class HandoffAndInflightMixin:
         summary; this grounds it in the exact compacted turns."""
         # Reuse the runtime's real-user predicate so scaffolding rows can never anchor.
         from agent.compaction.attempt import _authored_request_text, _redact_compaction_text
-        from agent.compaction.conversation_compression import _is_real_user_message
+        from agent.conversation_compression import _is_real_user_message
         for msg in reversed(messages):
             if msg.get("role") != "user" or not _is_real_user_message(msg):
                 continue
@@ -621,7 +615,7 @@ class HandoffAndInflightMixin:
         whose only user-role row is an inherited summary yields ``None`` and is
         never re-animated (#80622).
         """
-        from agent.compaction.conversation_compression import _is_real_user_message
+        from agent.conversation_compression import _is_real_user_message
 
         last_user_idx = -1
         # Find the newest user message that carries at least one image part. We anchor on image-bearing user
@@ -1205,7 +1199,6 @@ class HandoffAndInflightMixin:
             cut_idx = self._ensure_last_assistant_message_in_tail(
                 messages, cut_idx, head_end, allow_split_turn=allow_split_turn, soft_ceiling=soft_ceiling,
             )
-        cut_idx = unread_delegation_result_cut(self, messages, head_end, cut_idx)  # unread results stay verbatim
 
         # Optional multi-user anchor; n<=1 is gated here (not delegated): re-running the single-user anchor after
         # the assistant anchor could re-trigger its forward turn-pair push. Runs even under the split: the

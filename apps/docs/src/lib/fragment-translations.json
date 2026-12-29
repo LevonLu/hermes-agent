@@ -29,7 +29,6 @@
     "updating-the-pnpm-lockfile": "更新-pnpm-锁文件"
   },
   "/getting-started/updating": {
-    "canary-nightly-builds": null,
     "what-happens-during-an-update": "更新过程"
   },
   "/guides/azure-foundry": {

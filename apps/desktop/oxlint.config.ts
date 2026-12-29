@@ -8,6 +8,7 @@ const SYNC_CHILD_PROCESS_LEGACY = [
   'electron/gateway-stop-before-update.ts',
   'electron/hardening.ts',
   'electron/hermes-process.ts',
+  'electron/mac-clt-git.ts',
   'electron/mac-lock-owner.ts',
   'electron/main.ts',
   'electron/no-console-git.ts',
@@ -16,6 +17,7 @@ const SYNC_CHILD_PROCESS_LEGACY = [
   'electron/updater/appimage-client.ts',
   'electron/user-device/descriptor.ts',
   'electron/windows-user-env.ts',
+  'electron/wsl-path-bridge.ts'
 ]
 
 export default defineConfig(

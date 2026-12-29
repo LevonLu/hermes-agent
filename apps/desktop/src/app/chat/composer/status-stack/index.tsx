@@ -42,7 +42,6 @@ import { GoalDialogsHost, useGoalDialogOwner } from './goal-dialogs'
 import { PreviewStatusRow } from './preview-row'
 import { SessionControlSections } from './session-control'
 import { useSessionValue } from './session-control-utils'
-import { SnapshotRetry } from './snapshot-retry'
 import { StatusItemRow } from './status-row'
 import { SeededSubagentSection } from './subagent-section'
 import { insertTasksLine, useSimpleTasks } from './tasks-running-line'
@@ -188,7 +187,7 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
 
   // Hydrate always (delegate cards and session dots read the same store after
   // a reload); keep POLLING only while live subagents exist for this session.
-  const snapshotRetry = useSubagentSnapshot(sessionId, tasks.pollSubagents, storedSessionId)
+  useSubagentSnapshot(sessionId, tasks.pollSubagents, storedSessionId)
 
   useBackgroundProcessSync(sessionId, hasRunningBackground, storedSessionId)
 
@@ -228,7 +227,7 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
   // Billing wall sits at the very top of the stack — it's the most important
   // thing above the composer when the account is out of credits. Rendered here
   // (not as a composer-disable) so slash commands stay usable.
-  if (sessionId && billing?.sessionId === sessionId) {
+  if (billing && sessionId && billing.sessionId === sessionId) {
     sections.push({ key: 'billing', node: <BillingBanner sessionId={sessionId} /> })
   }
 
@@ -313,10 +312,6 @@ export function ComposerStatusStack({ onSubmit, queue, sessionId }: ComposerStat
         </StatusSection>
       )
     })
-  }
-
-  if (snapshotRetry) {
-    sections.push({ key: 'snapshot-retry', node: <SnapshotRetry {...snapshotRetry} /> })
   }
 
   insertTasksLine(sections, tasks)

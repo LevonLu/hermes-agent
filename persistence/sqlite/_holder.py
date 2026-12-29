@@ -1698,8 +1698,7 @@ class StoreHolder:
         found = {row[0]: row[1] for row in rows}
         return tuple(found.get(key) for key in keys)
 
-    def set_meta(self, key: str, value: str, *, cursor: Optional[sqlite3.Cursor] = None,
-                 patience_s: Optional[float] = None) -> None:
+    def set_meta(self, key: str, value: str, *, cursor: Optional[sqlite3.Cursor] = None) -> None:
         """Upsert state_meta[key]; with ``cursor`` the write is inline (the caller already holds a
         transaction — nesting BEGIN IMMEDIATE would deadlock)."""
         sql = (
@@ -1709,7 +1708,7 @@ class StoreHolder:
         if cursor is not None:
             cursor.execute(sql, (key, value))
         else:
-            self._write_sql(sql, (key, value), patience_s=patience_s)
+            self._write_sql(sql, (key, value))
 
     def replace_meta(self, key: str, expected: str, value: str) -> bool:
         """Compare-and-set state_meta[key]: one UPDATE that writes ``value`` only over ``expected``."""

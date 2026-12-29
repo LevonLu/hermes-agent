@@ -27,7 +27,7 @@
 import { atom } from 'nanostores'
 
 import type { HermesConnection } from '@/global'
-import { sshAgentKey, sshTargetKey } from '@/lib/connection-scoped'
+import { sshTargetKey } from '@/lib/connection-scoped'
 import { readKey, writeKey } from '@/lib/storage'
 import { $sessionListProfileScope, ALL_PROFILES, normalizeProfileKey } from '@/store/profile'
 import { $connection, $sessions, $unlistedSessionOwnerRows, setSessions, setSessionsLoading } from '@/store/session'
@@ -125,10 +125,7 @@ export function sidebarSnapshotMachineKey(connection: HermesConnection | null | 
   }
 
   if (connection?.mode === 'remote') {
-    const agent = connection.remoteKind === 'ssh' ? sshAgentKey(connection) : ''
-    const endpoint = agent ? `ssh:${agent}` : (connection.baseUrl ?? '')
-
-    return `remote:${encodeURIComponent(endpoint)}`
+    return `remote:${encodeURIComponent(connection.baseUrl ?? '')}`
   }
 
   return 'local'

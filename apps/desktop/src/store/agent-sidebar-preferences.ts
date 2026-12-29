@@ -2,7 +2,6 @@ import type { WritableAtom } from 'nanostores'
 
 import { Codecs, persistentAtom } from '@/lib/persisted'
 
-import { rekeyDismissedRoutineRuns } from './dismissed-routine-runs'
 import { dropPortalAgentAvatar, rekeyPortalAgentAvatar } from './portal-agent-avatar'
 import { dropPortalProjectOrder, rekeyPortalProjectOrder } from './portal-agent-order'
 export interface AgentSidebarOwner {
@@ -152,7 +151,6 @@ function rekeyAgentEntries(from: string, to?: string): void {
   rekeyAgentEntry($sidebarAgentExpanded, from, to)
   rekeyAgentEntry($portalAgentChatOrder, from, to)
   rekeyAgentEntry($portalAgentChatExpansion, from, to)
-  rekeyDismissedRoutineRuns(from, to)
 
   if (to === undefined) {
     dropPortalProjectOrder(from)

@@ -14,7 +14,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from agent.compaction.modes import prepared as pc
+from agent.compaction import prepared_compaction as pc
+
+
 def _response(*, tool_call_id: str | None = None, content=None):
     tool_calls = [SimpleNamespace(
         id=tool_call_id, type="function", function=SimpleNamespace(name="web_search", arguments='{"query": "q"}'),

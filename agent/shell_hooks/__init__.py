@@ -25,7 +25,6 @@ from agent.shell_hooks.consent import (
     record_approval,
     revoke,
     save_allowlist,
-    script_change_since_approval,
     script_is_executable,
     script_mtime_iso,
 )
@@ -62,7 +61,6 @@ __all__ = [
     "revoke",
     "run_once",
     "save_allowlist",
-    "script_change_since_approval",
     "script_is_executable",
     "script_mtime_iso",
     "stop_all",

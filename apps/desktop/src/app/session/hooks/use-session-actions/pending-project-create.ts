@@ -157,14 +157,6 @@ export function createGatewaySessionForSend(
   })
 }
 
-// The project each New chat opened in this run was started for, by stored id.
-const newChatProjects = new Map<string, string>()
-
-/** The project a chat was started for with that project's New chat, if any. */
-export function newChatProject(storedSessionId: string): string | undefined {
-  return newChatProjects.get(storedSessionId)
-}
-
 export function settlePendingProjectAfterCreate(
   prepared: PreparedPendingProjectCreate | null,
   stored: string
@@ -172,8 +164,6 @@ export function settlePendingProjectAfterCreate(
   if (!prepared?.pending) {
     return
   }
-
-  newChatProjects.set(stored, prepared.pending.projectId)
 
   if (prepared.requestedProjectId && !prepared.droppedByOlderBackend) {
     patchLoadedSessionProjectId(prepared.sendOwner, stored, prepared.requestedProjectId)

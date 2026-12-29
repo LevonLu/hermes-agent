@@ -1,6 +1,6 @@
 import { useStore } from '@nanostores/react'
 import type * as React from 'react'
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { CodeEditor } from '@/components/chat/code-editor'
 import { DiskChangedNotice } from '@/components/chat/disk-changed-notice'
@@ -15,7 +15,7 @@ import { lazyView } from '@/lib/lazy-view'
 import { resolveProfileColor } from '@/lib/profile-color'
 import { saveProfileSoul } from '@/lib/save-profile-soul'
 import { normalize } from '@/lib/text'
-import { notify, notifyError, readableError } from '@/store/notifications'
+import { notify, notifyError } from '@/store/notifications'
 import { $profileColors, profileLabel, refreshProfiles } from '@/store/profile'
 import { usePortalShell } from '@/store/shell-variant'
 
@@ -304,16 +304,13 @@ function SoulEditor({ profileName }: { profileName: string }) {
   const [error, setError] = useState<null | string>(null)
   const [conflict, setConflict] = useState(false)
   const [reload, setReload] = useState(0)
-  // A failed read leaves no editor: an empty one could be saved over the
-  // SOUL.md we could not read. Retry re-runs the read.
-  const [loadFailed, setLoadFailed] = useState(false)
+  const requestRef = useRef<string>(profileName)
 
+  // eslint-disable-next-line hermes-desktop/no-atom-mirrored-ref -- legitimate non-atom ref write (see eslint rule comment)
   useEffect(() => {
-    // Set when a newer read starts: a late answer must not replace what is on screen.
-    let cancelled = false
+    requestRef.current = profileName
     setLoading(true)
     setError(null)
-    setLoadFailed(false)
     setContent('')
     setOriginal('')
     setMissing(false)
@@ -323,26 +320,21 @@ function SoulEditor({ profileName }: { profileName: string }) {
       try {
         const soul = await getProfileSoul(profileName)
 
-        if (!cancelled) {
+        if (requestRef.current === profileName) {
           setContent(soul.content)
           setOriginal(soul.content)
           setMissing(soul.exists === false)
         }
       } catch (err) {
-        if (!cancelled) {
-          setLoadFailed(true)
-          setError(readableError(err, p.failedLoadSoul).message)
+        if (requestRef.current === profileName) {
+          setError(err instanceof Error ? err.message : p.failedLoadSoul)
         }
       } finally {
-        if (!cancelled) {
+        if (requestRef.current === profileName) {
           setLoading(false)
         }
       }
     })()
-
-    return () => {
-      cancelled = true
-    }
   }, [p, profileName, reload])
 
   const dirty = content !== original
@@ -391,7 +383,7 @@ function SoulEditor({ profileName }: { profileName: string }) {
 
       {loading ? (
         <PageLoader className="min-h-44" label={p.loadingSoul} />
-      ) : loadFailed ? null : (
+      ) : (
         <div className="min-h-48">
           <CodeEditor
             filePath="SOUL.md"
@@ -407,17 +399,12 @@ function SoulEditor({ profileName }: { profileName: string }) {
       {error && (
         <div className="flex items-start gap-2 rounded bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-          <span className="flex-1">{error}</span>
-          {loadFailed && (
-            <Button onClick={() => setReload(value => value + 1)} size="xs" variant="ghost">
-              {t.common.retry}
-            </Button>
-          )}
+          <span>{error}</span>
         </div>
       )}
 
       <div className="flex justify-end">
-        <Button disabled={!dirty || saving || loading || loadFailed} onClick={() => void handleSave()} size="sm">
+        <Button disabled={!dirty || saving || loading} onClick={() => void handleSave()} size="sm">
           <Save />
           {saving ? p.saving : p.saveSoul}
         </Button>

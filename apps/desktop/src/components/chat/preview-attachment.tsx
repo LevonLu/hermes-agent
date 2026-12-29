@@ -1,4 +1,3 @@
-import { withoutLineReference } from '@hermes/shared'
 import { useStore } from '@nanostores/react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -6,10 +5,9 @@ import { useSessionView } from '@/app/chat/session-view'
 import { useRevealLabel } from '@/components/chat/show-in-folder'
 import { useTranscriptOrigin } from '@/hooks/use-local-file'
 import { useI18n } from '@/i18n'
-import { resolveAgentHostPath } from '@/lib/agent-path'
 import { openExternalLink } from '@/lib/external-link'
 import { Download, FolderOpen, MonitorPlay } from '@/lib/icons'
-import { fileBelongsHere, type FileOrigin, findLocalFile, isUserDeviceFile, settledOrigin } from '@/lib/local-file'
+import { fileBelongsHere, type FileOrigin, findLocalFile, isUserDeviceFile } from '@/lib/local-file'
 import { normalizeOrLocalPreviewTarget } from '@/lib/local-preview'
 import { deferNetworkPreview, downloadGatewayMediaFile } from '@/lib/media'
 import { previewName } from '@/lib/preview-targets'
@@ -23,19 +21,13 @@ type LocalTargetState =
   /** `reached`: an agent on another machine put it here, so its gateway cannot preview or download it. */
   { path: string; reached?: boolean; type: 'directory' | 'file' } | { type: 'missing' } | null
 
-async function classifyLocalTarget(rawTarget: string, from: FileOrigin, sessionId: string): Promise<LocalTargetState> {
+async function classifyLocalTarget(rawTarget: string, origin: FileOrigin): Promise<LocalTargetState> {
   const bridge = window.hermesDesktop
 
   // Only files on this computer are knowable here; another machine's paths keep
   // the gateway-backed actions, unless its agent put the file here itself.
   // As with inline media, defer network shares to an explicit action.
-  if (!bridge?.normalizePreviewTarget || deferNetworkPreview(rawTarget)) {
-    return null
-  }
-
-  const origin = await settledOrigin(from)
-
-  if (!fileBelongsHere(rawTarget, origin)) {
+  if (!bridge?.normalizePreviewTarget || !fileBelongsHere(rawTarget, origin) || deferNetworkPreview(rawTarget)) {
     return null
   }
 
@@ -55,14 +47,7 @@ async function classifyLocalTarget(rawTarget: string, from: FileOrigin, sessionI
     }
 
     if (resolved.previewKind === 'missing') {
-      // A docker agent's container path: the gateway knows the host file behind it (#143098).
-      const file = withoutLineReference(rawTarget)
-
-      const hostPath =
-        (await resolveAgentHostPath(rawTarget, { sessionId })) ??
-        (file && (await resolveAgentHostPath(file, { sessionId })))
-
-      return hostPath ? { path: hostPath, type: 'file' } : { type: 'missing' }
+      return { type: 'missing' }
     }
 
     if (resolved.previewKind === 'directory' && resolved.path) {
@@ -134,7 +119,7 @@ export function PreviewAttachment({ target }: { target: string }) {
   useEffect(() => {
     let current = true
 
-    void classifyLocalTarget(target, origin, sessionId).then(state => {
+    void classifyLocalTarget(target, origin).then(state => {
       if (current) {
         setLocalTarget(state)
       }
@@ -143,7 +128,7 @@ export function PreviewAttachment({ target }: { target: string }) {
     return () => {
       current = false
     }
-  }, [busy, origin, sessionId, target])
+  }, [busy, origin, target])
 
   async function openInFileManager(path: string, directory: boolean) {
     if (opening) {
@@ -259,7 +244,7 @@ export function PreviewAttachment({ target }: { target: string }) {
       // Works in both modes: the Electron main process fetches the bytes
       // through the session's backend connection (local gateway or remote)
       // and prompts for a save location.
-      const result = await downloadGatewayMediaFile(withoutLineReference(target) ?? target, sessionId ? { sessionId } : undefined)
+      const result = await downloadGatewayMediaFile(target, sessionId ? { sessionId } : undefined)
 
       if (mountedRef.current && result.saved) {
         setDownloaded(true)

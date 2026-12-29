@@ -19,7 +19,6 @@ import {
   type TerminalGatewayOwner,
   type TerminalGatewayTarget
 } from './terminal-gateway-target'
-import { stripTerminalIdentity } from './terminal-identity-env'
 import { createTerminalOutputGate } from './terminal-output-gate'
 import { applyWindowsMsysBashEnvDefaults } from './windows-msys-bash-env'
 import { buildWindowsInteractiveCommand } from './windows-remote-lifecycle'
@@ -189,8 +188,6 @@ export function registerTerminalIpc({
     delete env.NO_COLOR
     delete env.FORCE_COLOR
     delete env.COLORFGBG
-
-    stripTerminalIdentity(env)
 
     env.COLORTERM = 'truecolor'
     env.LC_CTYPE = terminalLcCtype(env)

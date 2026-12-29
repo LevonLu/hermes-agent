@@ -143,8 +143,6 @@ _ACTIVE_STATES = ("running", "stalling")
 _ROUTING_KEYS = ("scope_id", "user_id", "user_name", "private_to")
 # Structured stall metadata — additive, present only on stall finalizations.
 _STALL_META_KEYS = ("stalled_after_quiet_seconds", "stall_threshold_seconds", "stall_phase", "stall_grace_seconds")
-# output_schema verdict of a single child — present only when the call declared a schema.
-_SCHEMA_KEYS = ("schema_valid", "schema_errors", "schema_retries", "schema_note")
 # Private stall bookkeeping on the record -> public field in list_async_delegations().
 _STALL_FIELD_MAP = (("_stall_quiet_seconds", "stalled_after_quiet_seconds"),
                     ("_stall_threshold_seconds", "stall_threshold_seconds"), ("_stall_in_tool", "stall_in_tool"))
@@ -1490,8 +1488,7 @@ def completion_event(record: dict[str, Any], result: dict[str, Any], status: str
         payload = {
             "summary": result.get("summary"), "error": result.get("error"),
             **({"api_calls": result["api_calls"]} if result.get("api_calls") is not None else {}),
-            "duration_seconds": result.get("duration_seconds", round(completed_at - dispatched_at, 2)),
-            **{k: result[k] for k in _SCHEMA_KEYS if k in result}}
+            "duration_seconds": result.get("duration_seconds", round(completed_at - dispatched_at, 2))}
     evt = {
         "type": "async_delegation", "delegation_id": record.get("delegation_id"),
         # session_key routes back to the originating gateway session; "" => CLI.

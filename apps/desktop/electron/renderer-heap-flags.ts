@@ -53,62 +53,27 @@ export function readDesktopLaunchConfig(yamlText: string): DesktopLaunchConfig {
 
   const unquote = (raw: string) => raw.trim().replace(/^(['"])(.*)\1$/, '$2')
 
-  // YAML comments run from a `#` at the start or after whitespace, outside quotes,
-  // to the end of the line. The comment Hermes' own writer keeps beside the
-  // documented opt-out must not make the reader drop it. Only a quote that
-  // starts the value or a flow-list element opens a quoted scalar, so the
-  // apostrophe in `C:\Users\O'Brien` is literal; inside one, `\"` (double)
-  // and `''` (single) are escapes, not the closing quote.
-  const stripComment = (raw: string) => {
-    const flow = raw.trimStart().startsWith('[')
-    const opensQuote = (before: string) => (flow ? /^\s*\[(.*,)?\s*$/.test(before) : !before.trim())
-    let quote = ''
-
-    for (let k = 0; k < raw.length; k += 1) {
-      const ch = raw[k]
-
-      if (quote) {
-        const escaped = quote === '"' ? ch === '\\' : ch === "'" && raw[k + 1] === "'"
-
-        if (escaped) {
-          k += 1
-        } else if (ch === quote) {
-          quote = ''
-        }
-      } else if ((ch === '"' || ch === "'") && opensQuote(raw.slice(0, k))) {
-        quote = ch
-      } else if (ch === '#' && (k === 0 || /\s/.test(raw[k - 1]))) {
-        return raw.slice(0, k).trimEnd()
-      }
-    }
-
-    return raw
-  }
-
-  const takeWhile = (items: string[], keep: (item: string) => boolean) => {
-    const end = items.findIndex(item => !keep(item))
-
-    return end < 0 ? items : items.slice(0, end)
-  }
+  const blockLines: string[] = []
 
   const splitFlow = (raw: string) => raw.slice(1, -1).split(',').map(unquote).filter(Boolean)
 
-  // The block's lines up to the next top-level key, without the blank and
-  // comment-only lines YAML ignores wherever they sit.
-  const blockLines = takeWhile(
-    lines.slice(start + 1).filter(line => !/^\s*(#.*)?$/.test(line)),
-    line => !/^\S/.test(line)
-  )
+  for (let i = start + 1; i < lines.length; i += 1) {
+    const line = lines[i]
 
-  for (let i = 0; i < blockLines.length; i += 1) {
-    const keyed = /^ {2}([a-z_]+):\s*(.*?)\s*$/.exec(blockLines[i])
+    if (/^\S/.test(line)) {
+      break // next top-level key
+    }
+
+    blockLines.push(line)
+
+    const keyed = /^ {2}([a-z_]+):\s*(.*?)\s*$/.exec(line)
 
     if (!keyed) {
       continue
     }
 
     const [, key, rawValue] = keyed
-    const value = stripComment(rawValue)
+    const value = rawValue.replace(/\s+#.*$/, '')
 
     if (key === 'ssh_path') {
       // YAML double quotes escape backslashes ("C:\\Git\\usr\\bin\\ssh.exe");
@@ -136,9 +101,19 @@ export function readDesktopLaunchConfig(yamlText: string): DesktopLaunchConfig {
       } else if (value) {
         out.electronFlags = unquote(value).split(/\s+/).filter(Boolean)
       } else {
-        out.electronFlags = takeWhile(blockLines.slice(i + 1), line => /^ {4}- /.test(line))
-          .map(line => unquote(stripComment(line.slice('    - '.length))))
-          .filter(Boolean)
+        const items: string[] = []
+
+        for (let j = i + 1; j < lines.length; j += 1) {
+          const item = /^ {4}- (.*)$/.exec(lines[j])
+
+          if (!item) {
+            break
+          }
+
+          items.push(unquote(item[1]))
+        }
+
+        out.electronFlags = items.filter(Boolean)
       }
     }
   }
@@ -155,7 +130,7 @@ export function readDesktopLaunchConfig(yamlText: string): DesktopLaunchConfig {
       console.warn(
         '[hermes] config.yaml: desktop.electron_flags / desktop.renderer_max_old_space_mb were ignored — ' +
           'the launch reader supports only two-space-indented keys under a top-level `desktop:` with ' +
-          'four-space `- ` list items (see the Desktop docs). Launching without them.'
+          'four-space `- ` list items (see the Desktop docs). Launching with Chromium defaults.'
       )
     }
   }
@@ -239,8 +214,8 @@ export function planLaunchSwitches(
     jsFlagParts.push(`--max-old-space-size=${Math.floor(cfg.rendererMaxOldSpaceMb)}`)
   }
 
-  // V8 reads one or two leading dashes, and `_` and `-` in a flag name, alike.
-  const flagName = (flag: string) => flag.split('=')[0].replace(/^--?/, '').replaceAll('_', '-')
+  // V8 reads `_` and `-` in a flag name alike.
+  const flagName = (flag: string) => flag.split('=')[0].replaceAll('_', '-')
   const chosen = new Set(jsFlagParts.map(flagName))
   jsFlagParts.push(...defaultJsFlags.filter(flag => !chosen.has(flagName(flag))))
 

@@ -993,7 +993,6 @@ export function TreeGroup({
     pane: paneFor(paneId),
     paneId,
     pinned: paneId === pinFirstPaneId,
-    portal,
     tabStop: tabKeyboardProps(paneId).tabIndex === 0,
     title: tabText(paneId)
   })

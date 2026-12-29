@@ -43,8 +43,7 @@ import { ProfileI18nProvider as I18nProvider } from './i18n/profile-provider'
 import { installBootFrame } from './lib/boot-frame'
 import { installClipboardShim } from './lib/clipboard'
 import { listenForCloudSignIn } from './lib/cloud-signin'
-import { installImeEscapeGuard, installImeShortcutReplay } from './lib/ime'
-import { IS_MAC } from './lib/keybinds/combo'
+import { installImeEscapeGuard } from './lib/ime'
 import { installPortalBootAttributes } from './lib/portal-boot'
 import { queryClient } from './lib/query-client'
 import { installRendererAnimationPauseState } from './lib/renderer-loop-pause'
@@ -71,12 +70,6 @@ listenForCloudSignIn(refused => void redialAfterNousSignIn(refused))
 // Before any component mounts its own keydown listener: an IME's Escape cancels
 // the conversion and must not also close the dialog or menu being typed into.
 installImeEscapeGuard()
-
-// A ⌘ shortcut pressed with a Korean/Vietnamese syllable half-typed runs on the first press.
-if (IS_MAC) {
-  installImeShortcutReplay()
-}
-
 // Chromium serializes selection copies (Cmd+C, right-click Copy) with the
 // theme's computed colors inlined; without this guard a dark-theme selection
 // pastes as near-white text into light-background targets.

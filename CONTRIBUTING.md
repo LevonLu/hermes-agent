@@ -521,7 +521,7 @@ skills/
 │       └── scripts/              # Optional: helper scripts
 │           └── search_arxiv.py
 ├── productivity/
-│   └── pdf/
+│   └── ocr-and-documents/
 │       ├── SKILL.md
 │       ├── scripts/
 │       └── references/

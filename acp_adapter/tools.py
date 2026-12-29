@@ -9,7 +9,7 @@ from typing import Any, Callable, Dict, List, Optional
 import acp
 from acp.schema import ToolCallLocation, ToolCallProgress, ToolCallStart, ToolKind
 
-from agent.display import build_tool_preview, diff_file_header_rows
+from agent.display import build_tool_preview
 from tools.builtin.files.v4a import PatchShape, patch_shape
 
 logger = logging.getLogger(__name__)
@@ -645,13 +645,11 @@ def _parse_unified_diff_content(diff_text: str) -> list[Any]:
             ))
         state.update(old=None, new=None, old_lines=[], new_lines=[])
 
-    lines = diff_text.splitlines()
-    headers = diff_file_header_rows(lines)
-    for i, line in enumerate(lines):
-        if i in headers and line.startswith("--- "):
+    for line in diff_text.splitlines():
+        if line.startswith("--- "):
             _flush()
             state["old"] = line[4:].strip()
-        elif i in headers:
+        elif line.startswith("+++ "):
             state["new"] = line[4:].strip()
         elif line.startswith("@@") or (state["old"] is None and state["new"] is None):
             continue

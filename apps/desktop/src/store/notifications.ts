@@ -1,4 +1,4 @@
-import { errorMessageOf, type GatewayFailureKind, gatewayFailureKind, updatingMachine } from '@hermes/shared'
+import { type GatewayFailureKind, gatewayFailureKind } from '@hermes/shared'
 import { atom } from 'nanostores'
 
 import { translateNow } from '@/i18n'
@@ -209,13 +209,8 @@ function activeDiskFullNotificationKey(): string {
   return diskFullNotificationKey(connection?.connectionId, connection?.profile)
 }
 
-// An Error, or the plain object a gateway re-auth is over preload: both name the failure in `message`.
-const carriesMessage = (error: unknown): boolean =>
-  error instanceof Error ||
-  (typeof error === 'object' && error !== null && typeof (error as { message?: unknown }).message === 'string')
-
 const errorText = (error: unknown, fallback: string): string =>
-  carriesMessage(error) ? errorMessageOf(error) : typeof error === 'string' ? error : fallback
+  error instanceof Error ? error.message : typeof error === 'string' ? error : fallback
 
 /** Whether *error* is the storage-full failure: the disk-full summary sentence, an ENOSPC /
  *  SQLITE_FULL / quota phrasing, or a structured storage code in the RPC error data that the
@@ -479,14 +474,6 @@ export function readableError(
     return { message: sshAttachMessage(message), category: 'other' }
   }
 
-  const machine = updatingMachine(raw)
-
-  if (machine) {
-    const [title, detail] = [translateNow('boot.errors.machineUpdating', machine), translateNow('boot.errors.machineUpdatingDetail')]
-
-    return { message: `${title}. ${detail}`, category: 'other' }
-  }
-
   const unwrapped = raw.match(/Error invoking remote method '[^']+': Error: (.+)$/)?.[1] ?? raw
   const cleaned = cleanErrorText(unwrapped)
   const transport = gatewayFailureKind(error)
@@ -524,22 +511,6 @@ export function readableError(
 
 export function notify(input: NotificationInput): string {
   return showNotification(input, input.kind === 'error' ? 'other' : null)
-}
-
-export function notifyAnsweredApproval(permanent: boolean) {
-  notify({
-    kind: 'info',
-    message: translateNow(permanent ? 'assistant.approval.permanentUnconfirmed' : 'assistant.approval.alreadyAnswered')
-  })
-}
-
-/** The question closed before the answer reached it; one notice per question, however many answers it held. */
-export function notifyClosedQuestion(requestId: string) {
-  notify({
-    id: `closed-question:${requestId}`,
-    kind: 'warning',
-    message: translateNow('assistant.clarify.alreadyClosed')
-  })
 }
 
 function showNotification(input: NotificationInput, errorCategory: ErrorToastCategory | null): string {
@@ -591,7 +562,8 @@ function logErrorToDesktopLog(error: unknown, fallback: string): void {
   try {
     const label: string = new URLSearchParams(window.location.search).get('win') ?? 'main'
 
-    const raw: string = error instanceof Error ? (error.stack ?? error.message) : errorText(error, fallback)
+    const raw: string =
+      error instanceof Error ? (error.stack ?? error.message) : typeof error === 'string' ? error : fallback
 
     window.hermesDesktop?.logLine?.(`[renderer error:${label}] ${fallback}: ${raw}`)
   } catch {
@@ -602,7 +574,7 @@ function logErrorToDesktopLog(error: unknown, fallback: string): void {
 export function notifyError(
   error: unknown,
   fallback: string,
-  options: { action?: NotificationAction; id?: string; note?: string; secondaryAction?: NotificationAction } = {}
+  options: { action?: NotificationAction; id?: string } = {}
 ): string {
   // A refused Nous login stands as its sign-in prompt (Desktop's arrives as an IPC message, the
   // Webapp's typed): the toast is that prompt, never a second one beside it.
@@ -615,15 +587,12 @@ export function notifyError(
   const readable = readableError(error, fallback)
   logErrorToDesktopLog(error, fallback)
 
-  const sentence = /[.!?。！？]$/.test(readable.message) ? readable.message : `${readable.message}.`
-
   const category: ErrorToastCategory =
     readable.category === 'unclassified' && isTimeoutError(error) ? 'timeout' : readable.category
 
   return showNotification(
     {
       action: options.action ?? readable.action,
-      secondaryAction: options.secondaryAction,
       // A caller that can fire again for the same cause names its toast, so the repeat replaces it.
       // A disk-full failure names itself per backend even when the caller forgot: a refused
       // prompt.submit retried N times is still one full disk.
@@ -631,7 +600,7 @@ export function notifyError(
       kind: 'error',
       // Some summaries (disk-full) ARE the caller's label: render that sentence once.
       title: readable.message === fallback.trim() ? undefined : fallback,
-      message: options.note ? `${sentence} ${options.note}` : readable.message,
+      message: readable.message,
       detail: readable.detail
     },
     category

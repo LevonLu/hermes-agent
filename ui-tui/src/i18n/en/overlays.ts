@@ -41,8 +41,6 @@ export const overlaysEn = {
       other: 'Other (type your answer)',
       skipped: '(skipped)',
       toggle: 'Space toggle',
-      page: (from: number, to: number, total: number, letterKey: string) =>
-        `question lines ${from}–${to} of ${total} · ${letterKey}Alt+PgDn for the rest`,
       confirmAndContinue: 'confirm and continue',
       lockAnswer: 'lock answer',
       typingHint: (enterAction: string) => `Enter ${enterAction} · Esc back`,

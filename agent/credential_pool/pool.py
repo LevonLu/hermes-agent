@@ -44,7 +44,6 @@ from agent.credential_pool_model_cooldowns import (
     CredentialPoolModelCooldownMixin,
     model_cooldown_until,
 )
-from agent.credential_pool_refresh_failure import mark_refresh_failed
 from agent.credential_pool_plugin import (
     apply_plugin_refresh_result,
     plugin_row_is_expiring,
@@ -1187,7 +1186,8 @@ class CredentialPool(CredentialPoolSelectionMixin, CredentialPoolAdminMixin, Cre
                 entry.label or entry.id[:8], exc)
             self._mark_dead_refresh_grant(entry, exc)
             return None
-        return mark_refresh_failed(self, entry, exc)  # benches the row; always None
+        self._mark_exhausted(entry, None)
+        return None
 
     def _recover_failed_refresh(self, entry: PooledCredential, exc: Exception, *,
                                 failed_key: Optional[str] = None) -> Optional[PooledCredential]:
@@ -1247,7 +1247,8 @@ class CredentialPool(CredentialPoolSelectionMixin, CredentialPoolAdminMixin, Cre
             handled, result = recover_failed_plugin_refresh(self, entry, exc)
             if handled:
                 return result
-        return mark_refresh_failed(self, entry, exc)  # benches the row; always None
+        self._mark_exhausted(entry, None)
+        return None
 
     def _mark_dead_refresh_grant(self, entry: PooledCredential, exc: Exception) -> None:
         """Mark a row whose refresh token was terminally rejected DEAD, if the quarantine kept it.

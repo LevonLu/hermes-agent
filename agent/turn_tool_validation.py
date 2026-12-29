@@ -29,7 +29,6 @@ from session_rules.turns import coalesce_tool_call_id
 from agent.turn_failure_copy import site_copy, stamp_failure
 from agent.turn_surface_tools import request_tool_names
 from hermes_constants import FINISH_REASON_LENGTH
-from session_rules.tool_call_entries import is_no_arguments
 
 logger = logging.getLogger("agent.conversation_loop")
 
@@ -82,10 +81,10 @@ def _route_deferred_call(agent, tc) -> bool:
     name = _canonical_tool_name(tc.function.name)
     if TOOL_CALL_NAME not in agent.valid_tool_names or name not in _tool_search_scoped_names(agent):
         return False
-    args = "{}" if is_no_arguments(tc.function.arguments) else tc.function.arguments
+    args = tc.function.arguments or "{}"
     if isinstance(args, str):
         try:
-            args = json.loads(args)
+            args = json.loads(args.strip() or "{}")
         except json.JSONDecodeError:
             return False
     if not isinstance(args, dict):
@@ -121,12 +120,13 @@ def _partial_exit(agent, messages, conversation_history, api_call_count, final_r
 
 
 def _normalize_tool_args(raw_args: Any) -> str:
-    """Normalize tool-call arguments to a non-empty JSON string; blank, None and JSON null become ``"{}"``."""
+    """Normalize tool-call arguments to a non-empty JSON string; blank/None becomes ``"{}"``."""
     if isinstance(raw_args, (dict, list)):
         return json.dumps(raw_args)
-    if is_no_arguments(raw_args):
+    if raw_args is None:
         return "{}"
-    return raw_args if isinstance(raw_args, str) else str(raw_args)
+    text = raw_args if isinstance(raw_args, str) else str(raw_args)
+    return text if text.strip() else "{}"
 
 
 def _fill_missing_call_ids(tool_calls: Any) -> None:

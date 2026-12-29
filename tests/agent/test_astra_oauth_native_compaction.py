@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent.compaction.modes.native import (
+from agent.compaction.native_compaction import (
     native_compaction_context_management,
     resolve_native_compaction_capabilities,
 )

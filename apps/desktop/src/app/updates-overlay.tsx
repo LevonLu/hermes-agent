@@ -1,5 +1,5 @@
 import { useStore } from '@nanostores/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -34,7 +34,6 @@ import {
   $updateChecking,
   $updateOverlayOpen,
   $updateOverlayTarget,
-  $updateRunningWork,
   $updateStatus,
   applyBackendUpdate,
   applyUpdates,
@@ -47,7 +46,6 @@ import {
   setUpdateOverlayOpen,
   type UpdateApplyState
 } from '@/store/updates'
-import type { UpdateActiveWorkUnit } from '@/types/hermes'
 
 import { BackendUpdateWaitingView } from './backend-update-wait-panel'
 import { DiscontinuedNotice } from './retirement-view'
@@ -210,16 +208,6 @@ function OverlayBody({
   )
 }
 
-/** An install that stopped for running work has an update to offer, whatever a later check answered. */
-function withRunningWork(
-  status: DesktopUpdateStatus | null,
-  runningWork: readonly UpdateActiveWorkUnit[]
-): DesktopUpdateStatus | null {
-  return runningWork.length > 0
-    ? { ...status, error: undefined, supported: true, updateAvailable: true }
-    : status
-}
-
 export function UpdatesOverlay() {
   const open = useStore($updateOverlayOpen)
   const target = useStore($updateOverlayTarget)
@@ -234,12 +222,11 @@ export function UpdatesOverlay() {
   const desktopVersion = useStore($desktopVersion)
 
   const isBackend = target === 'backend'
-  const runningWork = useStore($updateRunningWork)
-  const clientOffer = useMemo(() => withRunningWork(clientStatus, runningWork), [clientStatus, runningWork])
-  const status = isBackend ? backendStatus : clientOffer
+  const status = isBackend ? backendStatus : clientStatus
   const checking = isBackend ? backendChecking : clientChecking
   const apply = isBackend ? backendApply : clientApply
   const check = isBackend ? checkBackendUpdates : checkUpdates
+  const install = isBackend ? applyBackendUpdate : applyUpdates
 
   useEffect(() => {
     if (open && !status && !checking) {
@@ -258,8 +245,6 @@ export function UpdatesOverlay() {
       void refreshBackendUpdatePreflight()
     }
   }, [isBackend, open, phase])
-
-  useEffect(() => (open ? () => $updateRunningWork.set([]) : undefined), [open])
 
   const canCloseApplying = isBackend
   const dialogClassName = updatesDialogClass(portal, phase, status, updateAvailable, isBackend)
@@ -286,7 +271,7 @@ export function UpdatesOverlay() {
       return
     }
 
-    void applyUpdates(runningWork.length > 0 ? { confirmActiveWork: true } : {})
+    void install()
   }
 
   const handleForceInstall = () => {
@@ -304,11 +289,8 @@ export function UpdatesOverlay() {
       <DialogContent
         // The error box grows (output, inline report notice), and so does a
         // failed check's message: let the body scroll there so short windows
-        // still reach Upload and the end of the error. The running-work notice grows too.
-        bodyClassName={cn(
-          'p-0 gap-0',
-          phase !== 'error' && !isBackend && !status?.error && runningWork.length === 0 && 'overflow-hidden'
-        )}
+        // still reach Upload and the end of the error.
+        bodyClassName={cn('p-0 gap-0', phase !== 'error' && !isBackend && !status?.error && 'overflow-hidden')}
         className={dialogClassName}
         onOpenAutoFocus={preventCloseButtonAutoFocus}
         showCloseButton={phase !== 'applying' || canCloseApplying}

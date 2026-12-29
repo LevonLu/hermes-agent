@@ -5,12 +5,8 @@ from hermes_cli.gateway_client import COMPRESS_RPC_TIMEOUT, GatewayClientError
 
 
 class PreparedMutations:
-    def __init__(self, timeouts=None):
-        """``timeouts``: operation -> answer budget (seconds) where this surface's default is too short."""
+    def __init__(self):
         self.pending = {}
-        # A compression answers after its summary + commit; the default budget would report
-        # a timeout while the owner (which shields the mutation) still commits it.
-        self.timeouts = {'compress': COMPRESS_RPC_TIMEOUT, **(timeouts or {})}
 
     async def apply(self, client, session_id, operation, payload, *, confirm=None):
         """The owner's answer for this prepared mutation (retained across ambiguous replies).
@@ -40,7 +36,9 @@ class PreparedMutations:
         entry = self.pending[key]
         while 'result' not in entry:
             try:
-                budget = {'_timeout': self.timeouts[operation]} if operation in self.timeouts else {}
+                # A compression answers after its summary + commit; the default budget would report
+                # a timeout while the owner (which shields the mutation) still commits it.
+                budget = {'_timeout': COMPRESS_RPC_TIMEOUT} if operation == 'compress' else {}
                 entry['result'] = await client.rpc('session.mutate', **budget, **entry['params'])
             except GatewayClientError as exc:
                 # A disconnect is not a definitive authority refusal. Preserve
@@ -109,7 +107,7 @@ def compress_payload(arg):
     flag and ``here [N]`` a boundary instead of becoming a focus topic; ``--aggressive`` has no
     canonical implementation and is refused before anything reaches the authority.
     """
-    from agent.compaction.modes.manual import AGGRESSIVE_UNSUPPORTED, parse_compress_args
+    from agent.compaction.conversation_compression_manual import AGGRESSIVE_UNSUPPORTED, parse_compress_args
     request = parse_compress_args(arg)
     if request.aggressive:
         raise GatewayClientError(AGGRESSIVE_UNSUPPORTED)

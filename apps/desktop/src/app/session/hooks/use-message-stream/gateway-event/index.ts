@@ -13,7 +13,7 @@ import { $gateway, activeGatewayConnectionId } from '@/store/gateway'
 import { $activeGatewayProfile, normalizeProfileKey } from '@/store/profile'
 import { notePromptSuggestionFrame } from '@/store/prompt-suggestion'
 import { replayPendingApproval } from '@/store/prompts'
-import { clearSessionProviderWait } from '@/store/provider-wait'
+import { setSessionProviderWait } from '@/store/provider-wait'
 import { isSessionGone } from '@/store/session-gone-latch'
 import { noteSessionEvent } from '@/store/session-states'
 import { setSessionDraftingTool } from '@/store/tool-drafting'
@@ -62,7 +62,6 @@ const COMPACTION_RESUME_EVENT_TYPES = new Set([
   'thinking.delta',
   'reasoning.delta',
   'reasoning.available',
-  'reasoning.started',
   'moa.reference',
   'moa.aggregating',
   'moa.progress',
@@ -80,7 +79,6 @@ const PROVIDER_WAIT_SUPERSEDING_EVENT_TYPES = new Set([
   'message.start',
   'reasoning.available',
   'reasoning.delta',
-  'reasoning.started',
   'tool.complete',
   'tool.generating',
   'tool.start'
@@ -292,7 +290,7 @@ export function useGatewayEventHandler(deps: GatewayEventDeps) {
       }
 
       if (sessionId && PROVIDER_WAIT_SUPERSEDING_EVENT_TYPES.has(event.type)) {
-        clearSessionProviderWait(sessionId)
+        setSessionProviderWait(sessionId, '')
       }
 
       // Before the family handlers: message.start/complete are consumed there, and the suggestion

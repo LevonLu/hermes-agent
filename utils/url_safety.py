@@ -17,7 +17,6 @@ import socket
 import asyncio
 import re
 from contextlib import contextmanager
-from enum import Enum
 from typing import Any, Optional
 from urllib.parse import quote, unquote, urljoin, urlparse, urlsplit, urlunsplit
 
@@ -528,36 +527,32 @@ def _resolved_ip_block_reason(ip: _IPAddress, allow_private: bool) -> Optional[s
     return None
 
 
-class UrlVerdict(Enum):
-    """``UNRESOLVED`` is a name DNS did not answer for: not fetched either, but nothing says it is internal."""
-    SAFE = "safe"
-    UNRESOLVED = "unresolved"
-    BLOCKED = "blocked"
-
-
-def check_url(url: str, *, public_only: bool = False) -> UrlVerdict:
-    """:func:`is_safe_url` that also tells a refused target from a name that did not resolve.
-    ``public_only`` reads no setting: no opt-out, trusted host or declared fake-ip range applies."""
+def is_safe_url(url: str) -> bool:
+    """True if the URL target is not a private/internal address. Resolves the hostname and checks
+    every answer; fails closed on DNS errors (unless a proxy is configured, which then resolves the
+    name), unexpected exceptions and URLs whose authority other clients could parse differently
+    (userinfo included). ``allow_private_urls`` skips private-IP blocking, but cloud metadata
+    endpoints remain blocked regardless."""
     try:
         scheme = (urlparse(url).scheme or "").strip().lower()
         if scheme not in _HTTP_SCHEMES:
             logger.warning("Blocked request — unsupported URL scheme: %s", scheme or "<empty>")
-            return UrlVerdict.BLOCKED
+            return False
         reason = _authority_ambiguity(url)
         if reason is not None:
             # The reason only: the URL may carry userinfo credentials.
             logger.warning("Blocked request — ambiguous URL authority: %s", reason)
-            return UrlVerdict.BLOCKED
+            return False
         hostname = _url_hostname(url)
         if not hostname:
-            return UrlVerdict.BLOCKED
+            return False
 
         # Metadata hostnames are blocked BEFORE consulting the toggle.
         if hostname in _BLOCKED_HOSTNAMES:
             logger.warning("Blocked request to internal hostname: %s", hostname)
-            return UrlVerdict.BLOCKED
-        allow_all_private = not public_only and _global_allow_private_urls()
-        allow_private_ip = not public_only and _allows_private_ip_resolution(hostname, scheme)
+            return False
+        allow_all_private = _global_allow_private_urls()
+        allow_private_ip = _allows_private_ip_resolution(hostname, scheme)
         allow_private = allow_all_private or allow_private_ip
         try:
             addr_info = _getaddrinfo(hostname)
@@ -570,36 +565,26 @@ def check_url(url: str, *, public_only: bool = False) -> UrlVerdict:
                 logger.debug(
                     "DNS resolution failed for %s — proxy configured, allowing through for proxy-side resolution",
                     hostname)
-                return UrlVerdict.SAFE
+                return True
             logger.warning("Blocked request — DNS resolution failed for: %s", hostname)
-            return UrlVerdict.UNRESOLVED if _parse_ip(hostname) is None else UrlVerdict.BLOCKED
+            return False
         for raw, ip_str, ip in _iter_resolved_ips(addr_info):
             if ip is None:
                 logger.warning("Blocked request — unparseable IP address %r for hostname %s", raw, hostname)
-                return UrlVerdict.BLOCKED
-            reason = ("private/internal address" if public_only and _is_blocked_ip(ip)
-                      else _resolved_ip_block_reason(ip, allow_private))
+                return False
+            reason = _resolved_ip_block_reason(ip, allow_private)
             if reason is not None:
                 logger.warning("Blocked request to %s: %s -> %s", reason, hostname, ip_str)
-                return UrlVerdict.BLOCKED
+                return False
         if allow_all_private:
             logger.debug("Allowing private/internal resolution (security.allow_private_urls=true): %s", hostname)
         elif allow_private_ip:
             logger.debug("Allowing trusted hostname despite private/internal resolution: %s", hostname)
-        return UrlVerdict.SAFE
-    except Exception as exc:  # health: allow BLE001 -- the guard fails closed on whatever parsing raises
+        return True
+    except Exception as exc:
         # Fail closed: parsing edge cases must not become SSRF bypass vectors.
         logger.warning("Blocked request — URL safety check error for %s: %s", url, exc)
-        return UrlVerdict.BLOCKED
-
-
-def is_safe_url(url: str) -> bool:
-    """True if the URL target is not a private/internal address. Resolves the hostname and checks
-    every answer; fails closed on DNS errors (unless a proxy is configured, which then resolves the
-    name), unexpected exceptions and URLs whose authority other clients could parse differently
-    (userinfo included). ``allow_private_urls`` skips private-IP blocking, but cloud metadata
-    endpoints remain blocked regardless."""
-    return check_url(url) is UrlVerdict.SAFE
+        return False
 
 
 async def async_is_safe_url(url: str) -> bool:

@@ -16,7 +16,7 @@ import {
   useState
 } from 'react'
 
-import { followTriggerPick, isEmptySlashArgumentStage, slashMenuFinished } from '@/app/chat/composer/composer-utils'
+import { isEmptySlashArgumentStage, slashMenuFinished } from '@/app/chat/composer/composer-utils'
 import { ComposerDirectiveActions } from '@/app/chat/composer/directive-actions'
 import { COMPOSER_DROP_ACTIVE_CLASS, COMPOSER_DROP_FADE_CLASS } from '@/app/chat/composer/drop-affordance'
 import {
@@ -91,7 +91,6 @@ import { ambientRequestFor } from '@/store/session-gone-latch'
 import { isSessionRemote, requestForOwnedSession } from '@/store/session-states'
 import { useForcedTextDirection } from '@/store/text-direction'
 import { notifyThreadEditClose } from '@/store/thread-scroll'
-import { trackUnsentInput } from '@/store/unsent-input'
 import { isSecondaryWindow } from '@/store/windows'
 
 interface UserEditComposerProps {
@@ -116,17 +115,11 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
   // mount-time snapshot can incorrectly classify every later blur as dirty.
   const initialDraftRef = useRef<string | null>(null)
   const draftRef = useRef(draft)
-  useEffect(
-    () => trackUnsentInput(() => initialDraftRef.current !== null && draftRef.current !== initialDraftRef.current),
-    []
-  )
   const composingRef = useRef(false)
   const dragDepthRef = useRef(0)
   const [dragActive, setDragActive] = useState(false)
   const [trigger, setTrigger] = useState<TriggerState | null>(null)
   const [triggerActive, setTriggerActive] = useState(0)
-  // True once the user arrowed or pointed to a row, so a refreshed list follows that row (followTriggerPick).
-  const [triggerActiveExplicit, setTriggerActiveExplicit] = useState(false)
   const [triggerItems, setTriggerItems] = useState<readonly Unstable_TriggerItem[]>([])
   // See index.tsx: set in keydown when the open popover consumes a nav/control
   // key so the matching keyup skips refreshTrigger (timing-immune vs reading
@@ -347,7 +340,6 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
     // current selection instead of snapping back to the first item.
     if (detected?.kind !== trigger?.kind || detected?.query !== trigger?.query) {
       setTriggerActive(0)
-      setTriggerActiveExplicit(false)
     }
   }, [slash.adapter, trigger])
 
@@ -355,7 +347,6 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
     setTrigger(null)
     setTriggerItems([])
     setTriggerActive(0)
-    setTriggerActiveExplicit(false)
   }, [])
 
   const triggerAdapter: Unstable_TriggerAdapter | null =
@@ -377,15 +368,9 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
     setTriggerItems(triggerAdapter.search(trigger.query))
   }, [trigger, triggerAdapter])
 
-  const [seenItems, setSeenItems] = useState(triggerItems)
-
-  if (seenItems !== triggerItems) {
-    const next = followTriggerPick(seenItems, triggerItems, triggerActive, triggerActiveExplicit)
-
-    setSeenItems(triggerItems)
-    setTriggerActive(next.activeIndex)
-    setTriggerActiveExplicit(next.activeExplicit)
-  }
+  useEffect(() => {
+    setTriggerActive(idx => Math.min(idx, Math.max(0, triggerItems.length - 1)))
+  }, [triggerItems.length])
 
   const triggerLoading =
     trigger?.kind === '@'
@@ -810,7 +795,6 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
       if (event.key === 'ArrowDown') {
         event.preventDefault()
         triggerKeyConsumedRef.current = true
-        setTriggerActiveExplicit(true)
         setTriggerActive(idx => (idx + 1) % triggerItems.length)
 
         return
@@ -819,7 +803,6 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
       if (event.key === 'ArrowUp') {
         event.preventDefault()
         triggerKeyConsumedRef.current = true
-        setTriggerActiveExplicit(true)
         setTriggerActive(idx => (idx - 1 + triggerItems.length) % triggerItems.length)
 
         return
@@ -916,10 +899,7 @@ export const UserEditComposer: FC<UserEditComposerProps> = ({ cwd, gateway, sess
               items={triggerItems}
               kind={trigger.kind}
               loading={triggerLoading}
-              onHover={(index, moved) => {
-                setTriggerActive(index)
-                setTriggerActiveExplicit(explicit => explicit || Boolean(moved))
-              }}
+              onHover={setTriggerActive}
               onPick={replaceTriggerWithChip}
               placement={triggerPlacement}
             />

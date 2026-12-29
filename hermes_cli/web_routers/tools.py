@@ -290,8 +290,7 @@ async def toggle_toolset(name: str, body: ToolsetToggle, profile: Optional[str] 
     """Enable/disable a configurable toolset for its configuration platform
     (``platform_toolsets.cli`` for most; platform-restricted toolsets target
     their own platform) via the same ``_save_platform_tools`` the CLI uses."""
-    from hermes_cli.tools_config import (
-        _CONFIG_ONLY_TOOLSETS, _configurable_keys, _save_platform_tools, _toolset_configuration_platform)
+    from hermes_cli.tools_config import _CONFIG_ONLY_TOOLSETS, _save_platform_tools, _toolset_configuration_platform
     from tools.toolsets import _get_platform_tools
 
     target_platform = _toolset_configuration_platform(name)
@@ -314,10 +313,7 @@ async def toggle_toolset(name: str, body: ToolsetToggle, profile: Optional[str] 
                 enabled.add(name)
             else:
                 enabled.discard(name)
-            _save_platform_tools(
-                config, target_platform, enabled,
-                offered_plugin_toolset_keys=set() if name in _configurable_keys() else {name},
-            )
+            _save_platform_tools(config, target_platform, enabled)
 
     await asyncio.to_thread(_run)
 

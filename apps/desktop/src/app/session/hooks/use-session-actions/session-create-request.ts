@@ -5,21 +5,19 @@ import {
   $activeGatewayProfile,
   $newChatProfile,
   type AgentProfileRoute,
-  ambientNewChatProfile,
   ensureGatewayAgent,
   ensureGatewayProfile,
   normalizeProfileKey,
   resolveNewChatOwnerRoute
 } from '@/store/profile'
 import {
+  $currentCwdExplicit,
   $currentFastMode,
   $currentReasoningEffort,
   $currentServiceTier,
   composerScopeForOwner,
-  createFolderParams,
   getComposerModelSelection,
-  getComposerSelectionScope,
-  getNewChatModelSelection
+  getComposerSelectionScope
 } from '@/store/session'
 import type { SessionCreateResponse } from '@/types/hermes'
 
@@ -151,7 +149,7 @@ export async function createGatewaySession(
 // gateway activation (or when a multiplexed profile rides the primary socket).
 function composerPickForCreate(capturedRoute: AgentProfileRoute | null) {
   if (!capturedRoute) {
-    return getNewChatModelSelection()
+    return getComposerModelSelection()
   }
 
   const targetProfile = normalizeProfileKey(capturedRoute.profile)
@@ -162,7 +160,7 @@ function composerPickForCreate(capturedRoute: AgentProfileRoute | null) {
     targetProfile === normalizeProfileKey($activeGatewayProfile.get()) &&
     (activeScope === '' || activeScope === targetScope)
 
-  return activeMatchesTarget ? getNewChatModelSelection() : getComposerModelSelection(targetScope)
+  return getComposerModelSelection(activeMatchesTarget ? undefined : targetScope)
 }
 
 // `session.create` params from the current profile + sticky-UI model/effort/fast,
@@ -207,7 +205,7 @@ export async function desktopSessionCreateParams(
     capturedRoute?.profile ||
     requestedProfile ||
     $newChatProfile.get() ||
-    ambientNewChatProfile()
+    normalizeProfileKey($activeGatewayProfile.get())
 
   if (capturedRoute) {
     await ensureGatewayAgent(capturedRoute.connectionId, profile)
@@ -220,7 +218,10 @@ export async function desktopSessionCreateParams(
   return {
     cols: 96,
     source: 'desktop',
-    ...createFolderParams(cwd),
+    ...(cwd && { cwd }),
+    // #52589: explicit provenance for the shipped cwd — an inherited app-global
+    // workspace must not override the target profile's configured terminal.cwd.
+    ...(cwd && { cwd_explicit: $currentCwdExplicit.get() }),
     ...(profile ? { profile: capturedRoute?.targetProfile || profile } : {}),
     ...(includeComposerSelection
       ? {

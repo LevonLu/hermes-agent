@@ -3,8 +3,7 @@
 import bisect
 import re
 
-from gateway.platforms.helpers import (
-    MD_LINK_LABEL, convert_table_to_bullets as _wrap_markdown_tables, unescape_md_link_label)
+from gateway.platforms.helpers import convert_table_to_bullets as _wrap_markdown_tables
 from plugins.platforms.telegram.rich_code_regions import map_outside_code
 from plugins.platforms.telegram.telegram_latex import normalize_latex_macros, replace_macros_outside
 
@@ -301,7 +300,7 @@ def _render_emphasis(tokens: list, stash, escape) -> str:
 # title ("[Title](Title)") or Hermes' desktop-only "@session:" reference is shown as raw syntax.
 _RENDERABLE_LINK_TARGET_RE = re.compile(
     r'(?i)^(?:[a-z][a-z0-9+.-]*:[^\s@]\S*|[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:[/?#:]\S*)?)$')
-_MD_LINK_RE = re.compile(r'\[(' + MD_LINK_LABEL + r')\]\(([^()]*(?:\([^()]*\)[^()]*)*)\)')
+_MD_LINK_RE = re.compile(r'\[([^\]]+)\]\(([^()]*(?:\([^()]*\)[^()]*)*)\)')
 
 
 def link_target_renders(target: str) -> bool:
@@ -389,9 +388,9 @@ def to_markdown_v2(content: str) -> str:
         if _crosses_quote_edge(text, m.start(), m.end()):
             return m.group(0)  # Telegram ends the quote at the newline, cutting the link: keep it literal
         if not link_target_renders(m.group(2)):
-            return _ph(_escape_mdv2(unescape_md_link_label(m.group(1))))  # Telegram would show the raw [label](target) syntax
+            return _ph(_escape_mdv2(m.group(1)))  # Telegram would show the raw [label](target) syntax
         url = m.group(2).replace('\\', '\\\\').replace(')', '\\)')
-        return _ph(f'[{_escape_mdv2(unescape_md_link_label(m.group(1)))}]({url})')
+        return _ph(f'[{_escape_mdv2(m.group(1))}]({url})')
 
     text = _MD_LINK_RE.sub(_convert_link, text)
     text = _stash_bare_urls(text, _ph)

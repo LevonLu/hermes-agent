@@ -173,6 +173,7 @@ export const arChrome = {
       updated: 'محدّث',
       created: 'أُنشئ',
       tokens: 'الرموز',
+      cost: 'التكلفة',
       manual: 'يدوي',
       preview: 'معاينة',
       pr: 'PR',

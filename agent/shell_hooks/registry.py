@@ -224,5 +224,4 @@ def reset_for_tests() -> None:
         _registered.clear()
     _launch_consent.clear()
     _skip_logged.clear()
-    consent._change_logged.clear()
     consent._process_accept = False

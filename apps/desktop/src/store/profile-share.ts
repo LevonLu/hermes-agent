@@ -9,15 +9,13 @@
  * along; the desktop import applies it so the receiving user gets the whole
  * look — theme, layout, skills — as a ready-to-use profile.
  *
- * An export is streamed from the machine that owns the profile and saved on this
- * one (`hermesDesktop.profile.downloadArchive`), so no gateway sees a path picked
- * here. An import still names a path the backend reads, which needs a backend on
- * this machine.
+ * Paths, not bytes, cross the renderer↔backend boundary: the native save/open
+ * dialogs and the backend share the filesystem for local and pooled backends.
  */
 
 import { isLayoutNode, normalize } from '@/components/pane-shell/tree/model'
 import { $layoutTree, markActivePreset, persistTree } from '@/components/pane-shell/tree/store'
-import { getApiRequestConnection, importProfileArchive } from '@/hermes'
+import { exportProfileArchive, importProfileArchive } from '@/hermes'
 import { translateNow } from '@/i18n'
 import { UnsupportedProfileExportRouteError } from '@/lib/browser-profile'
 import { dropBrowserProfilePrefs } from '@/lib/browser-profile-prefs'
@@ -28,7 +26,7 @@ import type { DesktopTheme } from '@/themes/types'
 import { $userThemes, installUserTheme, resolveTheme } from '@/themes/user-themes'
 import type { ProfileDesktopOverlay } from '@/types/hermes'
 
-import { dismissNotification, notify, notifyError } from './notifications'
+import { notify, notifyError } from './notifications'
 import {
   $activeGatewayProfile,
   $profileColors,
@@ -70,6 +68,19 @@ export function buildDesktopOverlay(profile: string): ProfileDesktopOverlay {
     profileColor: $profileColors.get()[key] ?? null,
     layoutTree: $layoutTree.get()
   }
+}
+
+/** Export `profile` (backend archive + desktop overlay) to `output` (or the
+ *  backend's staging dir when omitted). Returns the archive path. */
+export async function exportProfileBundle(profile: string, output?: string): Promise<string> {
+  const overlay = buildDesktopOverlay(profile)
+
+  const { archive } = await exportProfileArchive(profile, {
+    extraFiles: { [DESKTOP_OVERLAY_FILENAME]: JSON.stringify(overlay, null, 2) },
+    output
+  })
+
+  return archive
 }
 
 const isThemeMode = (value: unknown): value is ThemeMode => value === 'light' || value === 'dark' || value === 'system'
@@ -178,48 +189,63 @@ function isUnsupportedDownloadRouteError(error: unknown): boolean {
   }
 }
 
-/** Save an archive of `profile` (default: the active one) on this computer, from the connection that
- *  owns it (default: the active one). Returns where it went, or null when cancelled or failed. */
+/** Pick a save location and export `profile` (default: the active one).
+ *  Returns the archive path (or downloaded filename in the browser), or null when cancelled. */
 export async function runExportProfileFlow(
   profile?: string,
   options?: { connectionId?: null | string }
 ): Promise<null | string> {
   const target = normalizeProfileKey(profile ?? activeProfileKey())
-  const download = window.hermesDesktop?.profile?.downloadArchive
+  const pick = window.hermesDesktop?.selectSavePath
 
-  if (!download) {
-    notifyError(new Error(translateNow('profiles.exportNeedsHost', target)), translateNow('profiles.failedExport'))
+  if (!pick) {
+    const download = window.hermesDesktop?.profile?.downloadArchive
 
-    return null
-  }
+    if (!download) {
+      notifyError(new Error(translateNow('profiles.exportNeedsHost', target)), translateNow('profiles.failedExport'))
 
-  // Staging a large agent takes minutes; without this nothing on screen says it is still going.
-  const progress = notify({ durationMs: 0, message: target, title: translateNow('preview.reportExport.exporting') })
-
-  try {
-    const saved = await download(target, {
-      connectionId: options?.connectionId || getApiRequestConnection(),
-      extraFiles: { [DESKTOP_OVERLAY_FILENAME]: JSON.stringify(buildDesktopOverlay(target), null, 2) },
-      title: translateNow('profiles.exportProfile')
-    })
-
-    if (!saved) {
       return null
     }
 
-    const savedAs = saved.path ?? saved.filename
-    notify({ kind: 'success', title: translateNow('profiles.exported'), message: savedAs })
+    try {
+      const overlay = buildDesktopOverlay(target)
+      const { filename } = await download(target, {
+        ...(options?.connectionId ? { connectionId: options.connectionId } : {}),
+        extraFiles: { [DESKTOP_OVERLAY_FILENAME]: JSON.stringify(overlay, null, 2) }
+      })
+      notify({ kind: 'success', title: translateNow('profiles.exported'), message: filename })
 
-    return savedAs
+      return filename
+    } catch (error) {
+      if (isUnsupportedDownloadRouteError(error)) {
+        notifyError(new Error(translateNow('profiles.exportNeedsHost', target)), translateNow('profiles.failedExport'))
+      } else {
+        notifyError(error, translateNow('profiles.failedExport'))
+      }
+
+      return null
+    }
+  }
+
+  const output = await pick({
+    title: translateNow('profiles.exportProfile'),
+    defaultPath: `${target}.tar.gz`,
+    filters: ARCHIVE_FILTERS
+  })
+
+  if (!output) {
+    return null
+  }
+
+  try {
+    const archive = await exportProfileBundle(target, output)
+    notify({ kind: 'success', title: translateNow('profiles.exported'), message: archive })
+
+    return archive
   } catch (error) {
-    notifyError(
-      isUnsupportedDownloadRouteError(error) ? new Error(translateNow('profiles.exportNeedsHost', target)) : error,
-      translateNow('profiles.failedExport')
-    )
+    notifyError(error, translateNow('profiles.failedExport'))
 
     return null
-  } finally {
-    dismissNotification(progress)
   }
 }
 

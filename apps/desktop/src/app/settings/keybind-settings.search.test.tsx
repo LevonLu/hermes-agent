@@ -1,5 +1,4 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { I18nProvider } from '@/i18n'
@@ -28,9 +27,7 @@ afterEach(() => {
 function renderPage() {
   return render(
     <I18nProvider configClient={null} initialLocale="en">
-      <MemoryRouter>
-        <KeybindSettings />
-      </MemoryRouter>
+      <KeybindSettings />
     </I18nProvider>
   )
 }

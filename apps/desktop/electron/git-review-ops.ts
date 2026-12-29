@@ -122,12 +122,6 @@ function requireGit(gitBin: string | null | undefined): string | undefined {
 }
 
 // User-clicked git (stage, commit, push, revert) and inert ref lookups; the repository's hooks run.
-// A review row names one exact file. Git reads a bare path as a glob, so a row
-// named `a[1].txt` would also stage, unstage, show or DISCARD `a1.txt`.
-function literalPathspec(filePath) {
-  return `:(literal)${filePath}`
-}
-
 function gitFor(cwd, gitBin) {
   return simpleGitFor(cwd, gitBin, GIT_CONFIG)
 }
@@ -458,11 +452,7 @@ async function reviewList(repoPath, scope, baseRef, gitBin) {
     files.sort((a, b) => a.path.localeCompare(b.path))
     await fillUntrackedCounts(cwd, files)
 
-    // The pane's bulk actions reach the changes past the cap too, so it says how many there are, and
-    // how many are whole new folders (one row each, with a trailing slash).
-    const newFolders = status.files.filter(file => file.path.endsWith('/')).length
-
-    return { files, base: null, total: status.files.length, newFolders }
+    return { files, base: null }
   } catch {
     return { files: [], base: null }
   }
@@ -493,18 +483,18 @@ async function reviewDiff(repoPath, filePath, scope, baseRef, staged, gitBin) {
   if (scope === 'branch') {
     const base = await branchBase(git)
 
-    return base ? safe([`${base}...HEAD`, '--', literalPathspec(filePath)]) : ''
+    return base ? safe([`${base}...HEAD`, '--', filePath]) : ''
   }
 
   if (scope === 'lastTurn') {
-    return baseRef ? safe([baseRef, '--', literalPathspec(filePath)]) : ''
+    return baseRef ? safe([baseRef, '--', filePath]) : ''
   }
 
   if (staged) {
-    return safe(['--cached', '--', literalPathspec(filePath)])
+    return safe(['--cached', '--', filePath])
   }
 
-  const worktree = await safe(['--', literalPathspec(filePath)])
+  const worktree = await safe(['--', filePath])
 
   if (worktree.trim()) {
     return worktree
@@ -547,7 +537,7 @@ async function fileDiffVsHead(repoPath, filePath, gitBin) {
   }
 
   const { env, git } = read
-  const head = await git.diff([...NO_DRIVER_DIFF_FLAGS, 'HEAD', '--', literalPathspec(filePath)]).catch(() => '')
+  const head = await git.diff([...NO_DRIVER_DIFF_FLAGS, 'HEAD', '--', filePath]).catch(() => '')
 
   if (head.trim()) {
     return head
@@ -555,7 +545,7 @@ async function fileDiffVsHead(repoPath, filePath, gitBin) {
 
   // No tracked changes vs HEAD. Only synthesize an all-add diff for a file git
   // doesn't know yet; a clean tracked file must return empty.
-  const status = await git.raw(['status', '--porcelain', '--', literalPathspec(filePath)]).catch(() => '')
+  const status = await git.raw(['status', '--porcelain', '--', filePath]).catch(() => '')
 
   if (!status.trim().startsWith('??')) {
     return ''
@@ -574,7 +564,7 @@ async function fileDiffVsHead(repoPath, filePath, gitBin) {
 async function reviewStage(repoPath, filePath, gitBin) {
   const cwd = resolveRequestedPathForIpc(repoPath, { purpose: 'Review stage' })
 
-  await gitFor(cwd, requireGit(gitBin)).raw(filePath ? ['add', '--', literalPathspec(filePath)] : ['add', '-A'])
+  await gitFor(cwd, requireGit(gitBin)).raw(filePath ? ['add', '--', filePath] : ['add', '-A'])
 
   return { ok: true }
 }
@@ -582,7 +572,7 @@ async function reviewStage(repoPath, filePath, gitBin) {
 async function reviewUnstage(repoPath, filePath, gitBin) {
   const cwd = resolveRequestedPathForIpc(repoPath, { purpose: 'Review unstage' })
 
-  await gitFor(cwd, requireGit(gitBin)).raw(filePath ? ['reset', '-q', 'HEAD', '--', literalPathspec(filePath)] : ['reset', '-q', 'HEAD'])
+  await gitFor(cwd, requireGit(gitBin)).raw(filePath ? ['reset', '-q', 'HEAD', '--', filePath] : ['reset', '-q', 'HEAD'])
 
   return { ok: true }
 }
@@ -594,8 +584,8 @@ async function reviewRevert(repoPath, filePath, gitBin) {
   const git = gitFor(cwd, requireGit(gitBin))
 
   if (filePath) {
-    await git.raw(['checkout', 'HEAD', '--', literalPathspec(filePath)]).catch(() => undefined)
-    await git.raw(['clean', '-fd', '--', literalPathspec(filePath)]).catch(() => undefined)
+    await git.raw(['checkout', 'HEAD', '--', filePath]).catch(() => undefined)
+    await git.raw(['clean', '-fd', '--', filePath]).catch(() => undefined)
   } else {
     await git.raw(['checkout', 'HEAD', '--', '.']).catch(() => undefined)
     await git.raw(['clean', '-fd']).catch(() => undefined)
@@ -744,12 +734,9 @@ async function reviewShipInfo(repoPath, ghBin, gitBin?: string | null) {
     return { ghReady: false, pr: null }
   }
 
-  // `auth status` exits 1 when ANY stored account or host is stale; `repo view`
-  // then asks whether the login gh uses for THIS repository works.
-  const ready =
-    (await runGh(['auth', 'status'], cwd, ghBin)).ok || (await runGh(['repo', 'view', '--json', 'url'], cwd, ghBin)).ok
+  const auth = await runGh(['auth', 'status'], cwd, ghBin)
 
-  if (!ready) {
+  if (!auth.ok) {
     return { ghReady: false, pr: null }
   }
 

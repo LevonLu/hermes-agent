@@ -82,8 +82,7 @@ vi.mock('@/store/settings-scope', () => ({
 
 // The discovery policy follows the checkpoints toggle here so a saved edit
 // changes its signature and the page decides whether to rescan.
-vi.mock('@/store/projects', async importOriginal => ({
-  ...(await importOriginal<object>()),
+vi.mock('@/store/projects', () => ({
   $worktreeRefreshToken: atom(0),
   repoDiscoveryPolicyFromConfig: (config: { checkpoints?: unknown }) => ({ checkpoints: config.checkpoints }),
   repoDiscoveryPolicySignature: (policy: unknown) => JSON.stringify(policy),

@@ -1,5 +1,4 @@
 import { useStore } from '@nanostores/react'
-import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -32,7 +31,7 @@ import {
   toggleAgentPlugin
 } from '@/store/agent-plugins'
 import { notify } from '@/store/notifications'
-import { profileLabel } from '@/store/profile'
+import { defaultAgentDisplayName } from '@/store/profile'
 import type { SkillInfo, ToolsetInfo } from '@/types/hermes'
 
 import { DesktopHalfMismatchNotice } from '../capabilities/plugins/desktop-half-mismatch'
@@ -53,12 +52,10 @@ import { PageCard, PageSection } from '../redesign/page-section'
 import { BrowserRealProfilePanel } from '../settings/browser-real-profile-panel'
 import { ConfigSettings } from '../settings/config-settings'
 import { toolsetDisplayLabel } from '../settings/helpers'
-import { RareFieldsNotePage } from '../settings/rare-fields-note'
 import { SettingsCard, SettingsDisclosure } from '../settings/settings-card'
 import { useSettingsGatewayRequest } from '../settings/settings-owner-request'
 import { VaultSettings } from '../settings/vault-settings'
 
-import { agentProfilesQuery } from './agent-dialogs'
 import type { AgentCollection } from './agent-page-route'
 import { agentPluginSettingsHref } from './agent-page-route'
 import type { AgentRouteOwner } from './data'
@@ -624,11 +621,9 @@ export function ActionsCollection({ owner }: { owner: AgentRouteOwner }) {
       </button>
       <div className="agent-collection agent-collection-config">
         <AgentToolKeys owner={owner} />
-        <RareFieldsNotePage>
-          <SettingsDisclosure description={layout.summaries.tools} title={t.settings.sections.advanced}>
-            <ConfigSettings activeSectionId="advanced" importInputRef={importInputRef} subpage="tools" />
-          </SettingsDisclosure>
-        </RareFieldsNotePage>
+        <SettingsDisclosure description={layout.summaries.tools} title={t.settings.sections.advanced}>
+          <ConfigSettings activeSectionId="advanced" importInputRef={importInputRef} subpage="tools" />
+        </SettingsDisclosure>
       </div>
       {setup && (
         <Sheet onOpenChange={open => !open && setSetup(null)} open>
@@ -669,8 +664,6 @@ export function PluginsCollection({ owner }: { owner: AgentRouteOwner }) {
   const owned = status === 'ready' && ownerKey === request.ownerKey && loadedProfile === owner.profile
   const [busy, setBusy] = useState(false)
   const p = t.skills.plugins
-  const profiles = useQuery(agentProfilesQuery(owner), sharedQueryClient).data?.profiles
-  const agentLabel = profileLabel(profiles?.find(row => row.name === owner.profile) ?? { name: owner.profile })
 
   useEffect(() => {
     if (!owned) {
@@ -690,7 +683,7 @@ export function PluginsCollection({ owner }: { owner: AgentRouteOwner }) {
     notice: (
       <DesktopHalfMismatchNotice
         agent={row}
-        agentLabel={agentLabel}
+        agentLabel={defaultAgentDisplayName(owner.profile)}
         desktop={desktopHalfOf(row)}
         profile={owner.profile}
       />
@@ -766,7 +759,7 @@ export function PluginsCollection({ owner }: { owner: AgentRouteOwner }) {
       request,
       row,
       desktop,
-      { owner, scope: owner.profile, scopeLabel: agentLabel },
+      { owner, scope: owner.profile, scopeLabel: defaultAgentDisplayName(owner.profile) },
       p
     )
   }

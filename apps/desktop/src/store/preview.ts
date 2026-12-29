@@ -3,7 +3,6 @@ import { atom, computed } from 'nanostores'
 
 import { findGroup, findGroupOfPane } from '@/components/pane-shell/tree/model'
 import {
-  $hiddenTreePanes,
   $layoutTree,
   $narrowViewport,
   dismissTreePane,
@@ -11,7 +10,6 @@ import {
   setTreeSideCollapsed
 } from '@/components/pane-shell/tree/store'
 import { holdTabOpeners } from '@/components/pane-shell/tree/tab-opener'
-import type { AgentFile } from '@/lib/desktop-fs'
 import { isWindowsAbsolutePath } from '@/lib/path-compare'
 import {
   capturePreviewAnnotateDestination,
@@ -27,23 +25,20 @@ import {
 import { readJson, writeKey } from '@/lib/storage'
 import { normalize } from '@/lib/text'
 
-import { $browserPages, forgetBrowserPage } from './browser-pages'
 import { recordFeatureUse } from './desktop-metrics'
 import { $rightRailActiveTabId, fileBrowserSide, type RightRailTabId, selectRightRailTab } from './layout'
-import { $dirtyPreviewUrls, holdDraftedTabs, prunePreviewDrafts, setPreviewDraft } from './preview-edit'
+import { $dirtyPreviewUrls } from './preview-edit'
 import { clearExplicitPreviewOpen, noteExplicitPreviewOpen, PREVIEW_TILE_PREFIX } from './preview-explicit'
 import {
   $pendingRuntimeByTab,
   $rotatedSessionIds,
   $selectionIsListed,
   bucketTabsFor,
-  createMountedPreviewTabs,
   currentSessionId,
   drawerShowsTab,
   ownerIdentity,
   type PreviewOwner,
-  setPendingRuntime,
-  tabsOnSameMachine
+  setPendingRuntime
 } from './preview-ownership'
 import { normalizeProfileKey } from './profile'
 import {
@@ -76,7 +71,6 @@ import { canOpenBrowserWindow, isBrowserWindow, openBrowserInNewWindow, windowBr
 export type PreviewRenderMode = 'preview' | 'source'
 
 export interface PreviewTarget {
-  agentFile?: AgentFile
   binary?: boolean
   byteSize?: number
   /** Inline image bytes (a `data:` URL) when the renderer already holds them —
@@ -130,8 +124,6 @@ export interface PreviewTab {
    *  workspace. Everything else is visible only in the session that owns it.
    *  Always written by this build, so a missing flag marks a legacy row. */
   pinned?: boolean
-  /** The group chat whose bot opened the tab (`roomPageOwner`): no other chat's agent may use it. */
-  room?: string
 }
 
 const TABS_STORAGE_KEY = 'hermes.desktop.previewTabs.v2'
@@ -441,31 +433,6 @@ export function previewTabsFor(owner: PreviewOwner = $focusedStoredSessionId.get
   return bucketTabsFor($previewTabs.get(), ownerIdentity(owner), viewKey, viewKey)
 }
 
-/** A Browser tab of a profile that is out of view, with the bucket it lives in.
- *  Browser tabs only: their ids are minted unique, while a draft file's id is
- *  its path, so the same file open under two profiles would match the wrong
- *  one and show it with the other profile's sign-ins. */
-function backgroundBrowserTab(tabId: string) {
-  for (const [profile, tabs] of tabsByProfile) {
-    const index = profile === viewKey ? -1 : tabs.findIndex(tab => tab.id === tabId && tab.target.kind === 'url')
-
-    if (index !== -1) {
-      return { index, profile, tabs }
-    }
-  }
-
-  return null
-}
-
-/** The open tab `tabId`: the view's own list first, then a Browser of any other
- *  profile. Switching to another agent's chat swaps the rail onto that profile,
- *  and the page left behind is still an open tab whose body must survive. */
-export function previewTabInAnyProfile(tabId: string): PreviewTab | undefined {
-  const background = backgroundBrowserTab(tabId)
-
-  return $previewTabs.get().find(tab => tab.id === tabId) ?? background?.tabs[background.index]
-}
-
 /** Ids of the tabs `owner` may see in ANY profile's rail, for scoping a
  *  request to a popped-out Browser window: a background session's Browser
  *  can be popped out while another profile is in view. Its own tabs count in
@@ -481,17 +448,27 @@ export function previewTabIdsVisibleTo(owner: PreviewOwner): string[] {
   return buckets.flatMap(([key, tabs]) => bucketTabsFor(tabs, who, key, viewKey)).map(tab => tab.id)
 }
 
-/** The FOCUSED session's own tabs, pins and its pending runtime tabs. */
+/** Tabs the FOCUSED session sees. The layout-tree mirror renders only these,
+ *  so a session switch swaps the drawer; hidden tabs stay in `$previewTabs`.
+ *  The primary also shows the tabs its runtime opened before its stored id
+ *  arrived: the selection can name that id a beat before the runtime binds it,
+ *  and a Browser hidden in that gap would lose its page. Never under a listed
+ *  session: a resume selects it a beat before it unbinds the runtime. */
 export const $visiblePreviewTabs = computed(
-  [$previewTabs, $focusedStoredSessionId, $rotatedSessionIds, $pendingRuntimeByTab, $activeSessionId, $focusedSessionIsTile, $selectionIsListed],
+  [
+    $previewTabs,
+    $focusedStoredSessionId,
+    $rotatedSessionIds,
+    $pendingRuntimeByTab,
+    $activeSessionId,
+    $focusedSessionIsTile,
+    $selectionIsListed
+  ],
   (tabs, sessionId, rotated, pending, activeRuntime, focusedIsTile, selectionIsListed) =>
     tabs.filter(tab =>
       drawerShowsTab(tab, { activeRuntime, focusedIsTile, pending, rotated, selectionIsListed, sessionId })
     )
 )
-
-/** Every chat on screen's shown tabs, kept mounted across split focus changes. */
-export const $mountedPreviewTabs = createMountedPreviewTabs($previewTabs, $visiblePreviewTabs)
 
 // The tab each session last had in front, so switching back to a session
 // fronts what it was showing instead of its first tab. Memory-only.
@@ -623,41 +600,35 @@ export function rekeyPreviewTabsSession(previousId: string, nextId: string): voi
  *  owner is that view (`viewKey`): resolve from the viewed bucket, not a scan of
  *  every profile's. (A popped-out renderer force-re-homes `viewKey` onto the
  *  bucket the persisted tab lives in via `adoptPersistedBrowserTab` before this
- *  is read, so `viewKey` is the authoritative owner there too.)
- *
- *  The one tab rendered for another view is a Browser kept alive off screen
- *  (`backgroundBrowserTab`); its unique id names its own profile. */
+ *  is read, so `viewKey` is the authoritative owner there too.) */
 export function previewTabOwnerProfile(tabId: string | null | undefined): string {
-  return (tabId && backgroundBrowserTab(tabId)?.profile) || viewKey
+  return viewKey
 }
 
 $rightRailActiveTabId.listen(tabId => {
-  const tab = tabId ? $mountedPreviewTabs.get().find(item => item.id === tabId) : undefined
+  const sessionId = $focusedStoredSessionId.get()
 
-  if (tab) {
-    rememberActiveTab((!tab.pinned && tab.sessionId) || $focusedStoredSessionId.get(), tab.id)
+  if (tabId && $visiblePreviewTabs.get().some(tab => tab.id === tabId)) {
+    rememberActiveTab(sessionId, tabId)
   }
 })
 
-/** What the focused drawer fronts; a tab `reveal()` cannot show is skipped. */
+/** The tab the focused session's drawer should front: the current selection
+ *  when it is visible, else the one this session last had in front, else its
+ *  first tab. */
 export function preferredVisibleTabId(): RightRailTabId | null {
-  const frontable = $visiblePreviewTabs.get().filter(
-    tab => !$poppedBrowserTabIds.get().has(tab.id) && !$hiddenTreePanes.get().has(`${PREVIEW_TILE_PREFIX}:${tab.id}`)
-  )
+  const visible = $visiblePreviewTabs.get()
+  const isVisible = (id: null | RightRailTabId | undefined) => Boolean(id && visible.some(tab => tab.id === id))
   const active = $rightRailActiveTabId.get()
 
-  if (active && frontable.some(tab => tab.id === active)) {
+  if (isVisible(active)) {
     return active
   }
 
   const key = currentSessionId($focusedStoredSessionId.get())
   const remembered = key ? activeTabBySession.get(key) : undefined
 
-  if (remembered && frontable.some(tab => tab.id === remembered)) {
-    return remembered
-  }
-
-  return frontable[0]?.id ?? null
+  return isVisible(remembered) ? remembered! : (visible[0]?.id ?? null)
 }
 
 /** A fresh draft has no session yet, so tabs opened there are ownerless (the
@@ -751,16 +722,45 @@ selectRightRailTab(resolveActiveTab($previewTabs.get(), $rightRailActiveTabId.ge
 
 /** The target the rail is currently showing, or null when it has no tabs. */
 export const $previewTarget = computed(
-  [$mountedPreviewTabs, $visiblePreviewTabs, $rightRailActiveTabId],
-  (mounted, visible, activeTabId) =>
-    (activeTabId ? mounted.find(tab => tab.id === activeTabId)?.target : undefined) ??
-    resolveActiveTab(visible, activeTabId)?.target ??
-    null
+  [$visiblePreviewTabs, $rightRailActiveTabId],
+  (tabs, activeTabId) => resolveActiveTab(tabs, activeTabId)?.target ?? null
 )
 
 /** Raw `source` strings of every tab the active session sees, for the composer
  *  rows that toggle a preview open and closed by the target they were handed. */
 export const $previewTabSources = computed($visiblePreviewTabs, tabs => tabs.map(tab => tab.target.source))
+
+export interface BrowserPage {
+  title: string
+  url: string
+}
+
+/**
+ * What each Browser tab is SHOWING right now, as opposed to the target it was
+ * opened with. Kept out of the target on purpose: the pane builds its guest
+ * from `target.url`, so folding navigation back in would tear the webview down
+ * and lose the history behind it. Memory-only — a restored tab reports again
+ * on its first load.
+ */
+export const $browserPages = atom<Record<string, BrowserPage>>({})
+
+export function noteBrowserPage(tabId: string, page: BrowserPage) {
+  const current = $browserPages.get()[tabId]
+
+  if (current?.title === page.title && current.url === page.url) {
+    return
+  }
+
+  $browserPages.set({ ...$browserPages.get(), [tabId]: page })
+}
+
+export function forgetBrowserPage(tabId: string) {
+  const { [tabId]: gone, ...rest } = $browserPages.get()
+
+  if (gone) {
+    $browserPages.set(rest)
+  }
+}
 
 /** Write the page a Browser is showing back onto its persisted tab. The
  *  webview is built from `target.url`, so this is for hand-off (pop-out /
@@ -772,15 +772,13 @@ export function commitBrowserTabLocation(tabId: string, url: string, title?: str
     return
   }
 
-  // The outgoing pane can unmount after the rail has switched profiles.
-  const inView = $previewTabs.get().findIndex(item => item.id === tabId)
-  const found = inView === -1 ? backgroundBrowserTab(tabId) : { index: inView, profile: viewKey, tabs: $previewTabs.get() }
+  const tabs = $previewTabs.get()
+  const index = tabs.findIndex(tab => tab.id === tabId)
 
-  if (!found) {
+  if (index === -1) {
     return
   }
 
-  const { index, profile, tabs } = found
   const tab = tabs[index]
   const nextTitle = title?.trim()
 
@@ -788,18 +786,20 @@ export function commitBrowserTabLocation(tabId: string, url: string, title?: str
     return
   }
 
-  const next = tabs.slice()
-  next[index] = {
-    ...tab,
-    target: { ...tab.target, ...(nextTitle ? { label: nextTitle } : {}), url: nextUrl }
-  }
-
-  if (profile === viewKey) {
-    $previewTabs.set(next)
-  } else {
-    tabsByProfile.set(profile, next)
-    persistTabs()
-  }
+  $previewTabs.set(
+    tabs.map((item, i) =>
+      i === index
+        ? {
+            ...item,
+            target: {
+              ...item.target,
+              ...(nextTitle ? { label: nextTitle } : {}),
+              url: nextUrl
+            }
+          }
+        : item
+    )
+  )
 }
 
 /** Pull one tab out of shared storage into this renderer's view. Two callers,
@@ -912,13 +912,14 @@ export function markBrowserTabPopped(tabId: string, popped: boolean) {
   $poppedBrowserTabIds.set(next)
 }
 
-/** Mounted tabs that stay in the docked tree (a popped-out Browser leaves it). */
-export const $dockedVisiblePreviewTabs = computed([$mountedPreviewTabs, $poppedBrowserTabIds], (tabs, popped) =>
+/** The FOCUSED session's tabs that still belong in the docked layout tree —
+ *  the layout-tree mirror renders only these (#73890): switching sessions
+ *  swaps the drawer, and a popped-out Browser pane stays out. */
+export const $dockedVisiblePreviewTabs = computed([$visiblePreviewTabs, $poppedBrowserTabIds], (tabs, popped) =>
   popped.size === 0 ? tabs : tabs.filter(tab => !popped.has(tab.id))
 )
 
-/** Reload requests per tab id, so a kept page of another agent never sees one. */
-export const $previewReloadRequests = atom<Record<string, number>>({})
+export const $previewReloadRequest = atom(0)
 export const $previewServerRestart = atom<PreviewServerRestart | null>(null)
 export const $previewServerRestartStatus = computed($previewServerRestart, restart => restart?.status ?? 'idle')
 
@@ -1290,7 +1291,7 @@ export function applyPreparedPreviewTarget(
   expectedUrl: string,
   prepared: Pick<PreviewTarget, 'dataUrl' | 'renderMode' | 'transient'>
 ): void {
-  if ($dirtyPreviewUrls.get()[tabId]) {
+  if ($dirtyPreviewUrls.get()[expectedUrl]) {
     return
   }
 
@@ -1357,7 +1358,7 @@ function retargetSinglePreviewTab(
   tab: PreviewTab,
   oldNorm: string,
   newNorm: string,
-  dirtyTabs: Record<string, boolean>,
+  dirtyUrls: Record<string, boolean>,
   remote: boolean
 ): { nextTab: PreviewTab; pendingHtml?: RetargetedHtmlTab } | null {
   const key = canonicalFileKey(tab.target)
@@ -1378,7 +1379,7 @@ function retargetSinglePreviewTab(
         : tab.target.source
   const extChanged = exact && fileExtension(key) !== fileExtension(nextPath)
   const reclassified = extChanged ? classifyLocalPreviewFile(nextPath) : null
-  const keepSourceWhileEditing = Boolean(dirtyTabs[tab.id])
+  const keepSourceWhileEditing = Boolean(dirtyUrls[tab.target.url])
   const deferRemoteHtml = Boolean(remote && reclassified?.previewKind === 'html')
 
   const nextTarget: PreviewTarget = {
@@ -1430,7 +1431,7 @@ export function retargetPreviewTabsForRename(
   const isActiveScope = ownerScope?.isActiveScope ?? isViewBucket
   const allowUnownedForeground = isViewBucket && isActiveScope
   const targetConnectionId = ownerScope?.connectionId?.trim() || undefined
-  const dirtyTabs = isViewBucket ? $dirtyPreviewUrls.get() : {}
+  const dirtyUrls = isViewBucket ? $dirtyPreviewUrls.get() : {}
   const remote = Boolean(ownerScope?.remote)
   const current = isViewBucket ? $previewTabs.get() : (tabsByProfile.get(targetProfileKey) ?? [])
   const pendingHtml: RetargetedHtmlTab[] = []
@@ -1444,7 +1445,7 @@ export function retargetPreviewTabsForRename(
       return tab
     }
 
-    const retargeted = retargetSinglePreviewTab(tab, oldNorm, newNorm, dirtyTabs, remote)
+    const retargeted = retargetSinglePreviewTab(tab, oldNorm, newNorm, dirtyUrls, remote)
 
     if (!retargeted) {
       return tab
@@ -1516,9 +1517,7 @@ export function openPreview(
   profile?: null | string,
   /** Explicit gateway connection owning `runtimeId` (e.g. a pooled background tile
    *  whose stored session id has not bound yet). */
-  ownerConnectionId?: null | string,
-  /** Pin the tab, so a file of another chat shows in the one on screen. */
-  pin = false
+  ownerConnectionId?: null | string
 ) {
   // Stamp the tip, not an alias: the alias map is memory-only, so a tab
   // stamped with a rotated-away id would be orphaned by the next relaunch.
@@ -1531,14 +1530,18 @@ export function openPreview(
   // Reuse never crosses runtimes: with no stored id yet, the runtime decides
   // which ownerless tabs are this opener's (its own pending ones, or the
   // draft's when it is the draft on screen).
-  const who = ownerIdentity({ ownOnly, profile, runtimeId: owner === null ? runtimeId : null, sessionId: owner })
-  const visible = bucketTabsFor(current, who, viewKey, viewKey)
+  const visible = bucketTabsFor(
+    current,
+    ownerIdentity({ ownOnly, profile, runtimeId: owner === null ? runtimeId : null, sessionId: owner }),
+    viewKey,
+    viewKey
+  )
 
   const existing =
     target.kind === 'url'
       ? browserTabFor(visible, offscreen ? offscreenFrontTabId(owner) : $rightRailActiveTabId.get())
       : target.kind === 'file'
-        ? fileTabFor(tabsOnSameMachine(visible, owner ?? agentRuntimeId), target)
+        ? fileTabFor(visible, target)
         : current.find(tab => tab.id === previewTabId(target))
 
   const id =
@@ -1556,8 +1559,7 @@ export function openPreview(
     ...(tabConnectionId ? { connectionId: tabConnectionId } : {}),
     ...trackedPreviewTabMeta(existing, tabConnectionId),
     id,
-    pinned: pin || Boolean(existing?.pinned),
-    ...(who.room && { room: who.room }),
+    pinned: Boolean(existing?.pinned),
     // An artifact is one tab per artifact; opening it from another session
     // re-owns it, or the session that just asked for it would not see it.
     sessionId: (existing?.pinned ? existing.sessionId : owner) ?? undefined,
@@ -1570,7 +1572,7 @@ export function openPreview(
   // (a tile's tab, a hidden session) never open someone else's side.
   if (
     !offscreen &&
-    (tab.pinned || owner === focusedOwner) &&
+    (Boolean(existing?.pinned) || owner === focusedOwner) &&
     $portalShell.get() &&
     !$narrowViewport.get()
   ) {
@@ -1636,11 +1638,11 @@ export function markPreviewTabMissing(tabIdOrUrl: string) {
  *  browser open it lands on `about:blank`, where the pane's empty state
  *  invites an address. */
 export function openBrowserTab() {
-  const current = browserTabFor($visiblePreviewTabs.get(), $rightRailActiveTabId.get())
+  const tabs = $visiblePreviewTabs.get()
+  const current = tabs.find(tab => tab.id === browserTabId(tabs))
 
   recordFeatureUse('browser_pane')
-  // A pending runtime's Browser reopens as the draft's own, never a duplicate.
-  openPreview(current?.target ?? blankPage(), current && current.sessionId == null && $pendingRuntimeByTab.get().has(current.id) ? null : undefined)
+  openPreview(current?.target ?? blankPage())
 }
 
 /** ⌘⇧L is a TOGGLE: show the Browser when it's away, fold it away when it's
@@ -1650,7 +1652,7 @@ export function openBrowserTab() {
  *  preview-tile pane the layout tree keeps is actually visible, i.e. not
  *  dismissed/hidden/minimized AND holding its zone's active slot. */
 export function toggleBrowserTab() {
-  const id = browserTabFor($visiblePreviewTabs.get(), $rightRailActiveTabId.get())?.id ?? mintBrowserTabId()
+  const id = browserTabId($visiblePreviewTabs.get())
 
   if (isPaneVisible(`${PREVIEW_TILE_PREFIX}:${id}`)) {
     dismissTreePane(`${PREVIEW_TILE_PREFIX}:${id}`)
@@ -1722,32 +1724,15 @@ export function prunePreviewTabsForSession(sessionId: string): void {
   }
 
   $previewTabs.set($previewTabs.get().filter(keep))
-  forgetOrphanedDrafts()
-}
-
-/** A draft whose tab is gone from every profile has nothing to come back to;
- *  drop it so reopening that file later starts from disk. */
-function forgetOrphanedDrafts() {
-  prunePreviewDrafts(new Set([...tabsByProfile.values()].flatMap(tabs => tabs.map(tab => tab.id))))
 }
 
 export function closeRightRailTab(tabId: string) {
   closeRightRailTabs(new Set([tabId]))
 }
 
-/** Close a tab that holds an unsaved spot-editor draft, throwing the draft
- *  away — the discard confirmation's answer. */
-export function discardDraftAndCloseTab(tabId: string) {
-  closeRightRailTabs(new Set([tabId]), { discardDrafts: true })
-}
-
-/** Close the `requested` tabs in one write, then re-home the selection once. A
- *  tab with an unsaved spot-editor draft never closes silently, whoever asks
- *  (the tab ✕, ⌘W, Close others/all, an agent's close_preview): it stays open
- *  and joins the discard confirmation queue. */
-function closeRightRailTabs(requested: ReadonlySet<string>, { discardDrafts = false } = {}) {
+/** Close `tabIds` in one write, then re-home the selection once. */
+function closeRightRailTabs(tabIds: ReadonlySet<string>) {
   const current = $previewTabs.get()
-  const tabIds = discardDrafts ? requested : holdDraftedTabs(requested)
 
   if (!current.some(tab => tabIds.has(tab.id))) {
     return
@@ -1767,7 +1752,6 @@ function closeRightRailTabs(requested: ReadonlySet<string>, { discardDrafts = fa
 
   for (const tabId of tabIds) {
     forgetBrowserPage(tabId)
-    setPreviewDraft(tabId, null)
   }
 
   const closesActive = Boolean(activeId && tabIds.has(activeId))
@@ -1943,11 +1927,8 @@ export function closeRightRail() {
   selectRightRailTab(null)
 }
 
-/** Reload the web pages of `profile`, whose agent just changed a file. */
-export function requestPreviewReload(profile: string) {
-  const requests = $previewReloadRequests.get()
-  const pages = (tabsByProfile.get(profile) ?? []).filter(tab => tab.target.kind === 'url')
-  $previewReloadRequests.set({ ...requests, ...Object.fromEntries(pages.map(({ id }) => [id, (requests[id] ?? 0) + 1])) })
+export function requestPreviewReload() {
+  $previewReloadRequest.set($previewReloadRequest.get() + 1)
 }
 
 export function beginPreviewServerRestart(taskId: string, url: string) {

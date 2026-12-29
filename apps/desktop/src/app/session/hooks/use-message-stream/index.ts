@@ -51,7 +51,7 @@ import { $connection } from '@/store/session'
 import { runtimeSessionOwner } from '@/store/session-states'
 import { broadcastSessionsChanged } from '@/store/session-sync'
 import { registerStreamDeltaFlush } from '@/store/stream-delta-flush'
-import { pruneDelegateFallbackSubagents, upsertSubagent } from '@/store/subagents'
+import { upsertSubagent } from '@/store/subagents'
 import { $todosBySession, setSessionTodos } from '@/store/todos'
 import { broadcastTranscriptChanged } from '@/store/transcript-sync'
 import { $voicePlayback } from '@/store/voice-playback'
@@ -812,11 +812,7 @@ export function useMessageStream({
       }
 
       if (!nativeSubagentSessionsRef.current.has(sessionId)) {
-        const updates = delegateTaskPayloads(payload, phase, sourceEventType, toolId =>
-          pruneDelegateFallbackSubagents(sessionId, toolId)
-        )
-
-        for (const subagentPayload of updates) {
+        for (const subagentPayload of delegateTaskPayloads(payload, phase, sourceEventType)) {
           upsertSubagent(
             sessionId,
             subagentPayload,
@@ -1003,8 +999,7 @@ export function useMessageStream({
       responseTransformed?: boolean,
       status?: string,
       responseReused?: boolean,
-      failureReason?: string,
-      runtimeFooter?: string
+      failureReason?: string
     ) => {
       let shouldHydrate = false
 
@@ -1075,7 +1070,6 @@ export function useMessageStream({
             ...message,
             durableComplete: persistedTurn?.complete === true,
             persistedTurn: persistedTurn ?? undefined,
-            ...(runtimeFooter ? { runtimeFooter } : {}),
             // A folded bubble can already address its first source row. Keep
             // that address and bind the final response's exact source as well.
             ...(hasFinalRow

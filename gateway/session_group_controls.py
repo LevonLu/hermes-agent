@@ -23,7 +23,6 @@ GROUP_METHODS = {
     'groups.rename': 'session:control',
     'groups.members.update': 'session:control',
     'groups.context': 'session:control',
-    'groups.workspace.set': 'session:control',
     'groups.disband': 'session:control',
     'groups.send': 'session:submit',
     'groups.attachment.upload': 'session:submit',
@@ -50,7 +49,6 @@ _FIELDS = {
     'groups.rename': {'room_id', 'event_id', 'name'},
     'groups.members.update': {'room_id', 'event_id', 'expected_revision', 'members'},
     'groups.context': {'room_id', 'event_id', 'purpose', 'notes', 'routing', 'lead_member_id'},
-    'groups.workspace.set': {'room_id', 'event_id', 'cwd'},
     'groups.disband': {'room_id', 'cancel_id'},
     'groups.send': {'room_id', 'event_id', 'payload'},
     'groups.attachment.upload': {'room_id', 'upload_id', 'kind', 'name', 'mime', 'data_base64'},
@@ -209,7 +207,7 @@ def _join_peer(service, actor, method, params):
 
 def _group(authority, actor, method, params, *, host_scope=False):
     from gateway import hosted_rooms as rooms
-    from gateway.hosted_room_context import groups_state_result, set_room_context, set_room_workspace
+    from gateway.hosted_room_context import groups_state_result, set_room_context
     if method == 'groups.disband':
         params = {**params, 'room_id': rooms._room_id(params.get('room_id'))}
     store = _store(authority)
@@ -358,7 +356,6 @@ def _group(authority, actor, method, params, *, host_scope=False):
         'groups.log': lambda: rooms.read_events(store, placement='profile', **params),
         'groups.rename': lambda: {'room': rooms.rename_room(store, placement='profile', **params)},
         'groups.context': lambda: set_room_context(store, placement='profile', **params),
-        'groups.workspace.set': lambda: set_room_workspace(store, placement='profile', service=service, **params),
         'groups.disband': disband,
     }
     return handlers[method]()

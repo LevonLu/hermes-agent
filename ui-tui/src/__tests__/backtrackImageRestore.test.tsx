@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.stubEnv('HERMES_HOME', home)
   resetUiState()
   resetOverlayState()
-  patchUiState({ pasteCollapseLines: 5, sid: 'A' })
+  patchUiState({ sid: 'A' })
 })
 
 afterEach(() => {

@@ -113,11 +113,7 @@ def find_shell_configs() -> list:
         home / ".zprofile",
     ]
     
-    zdotdir = os.environ.get("ZDOTDIR")  # zsh reads its rc files there, and install.sh writes them there
-    if zdotdir:
-        candidates += [Path(zdotdir).expanduser() / ".zshrc", Path(zdotdir).expanduser() / ".zprofile"]
-
-    for config in dict.fromkeys(candidates):
+    for config in candidates:
         if config.exists():
             configs.append(config)
     

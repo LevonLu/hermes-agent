@@ -781,9 +781,7 @@ describe('CapabilitiesView toolset management', { timeout: 60_000 }, () => {
       sources: []
     })
 
-    let rosterChanged = () => {}
-    const onAgentRosterChanged = (callback: () => void) => ((rosterChanged = callback), () => undefined)
-    ;(window as { hermesDesktop?: unknown }).hermesDesktop = { connections, getAgentRoster, onAgentRosterChanged }
+    ;(window as { hermesDesktop?: unknown }).hermesDesktop = { connections, getAgentRoster }
 
     try {
       await renderSkills(undefined, undefined, '/connections?tab=connectors', ConnectionsView)
@@ -792,9 +790,6 @@ describe('CapabilitiesView toolset management', { timeout: 60_000 }, () => {
       Element.prototype.scrollIntoView = vi.fn()
       const selector = await screen.findByRole('combobox')
       expect(within(selector).getByText('default — This device (current)')).toBeTruthy()
-      // An agent list that changed elsewhere is read again, not served from the cache.
-      rosterChanged()
-      await waitFor(() => expect(getAgentRoster).toHaveBeenCalledTimes(2))
       fireEvent.click(selector)
       fireEvent.click(await screen.findByRole('option', { name: 'inbox-bot — Homelab' }))
       await waitFor(() =>

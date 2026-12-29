@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { useChatItemsCopy } from '@/app/chat/items/chat-items-copy'
-import { openItemPreview } from '@/app/chat/items/open-item-preview'
 import { useChatItems } from '@/app/chat/items/use-chat-items'
 import { OverviewAgentScreen } from '@/app/chat/sidebar/portal/portal-agent-screen'
 import { useSimplifiedAgents } from '@/app/chat/sidebar/use-simplified-agents'
@@ -30,6 +29,7 @@ import { type CronJob, pauseCronJob, resumeCronJob, type SessionInfo } from '@/h
 import { useI18n } from '@/i18n'
 import { openExternalLink } from '@/lib/external-link'
 import { Plus } from '@/lib/icons'
+import { localPreviewTarget } from '@/lib/local-preview'
 import type { PixelIconName } from '@/lib/pixel-icon-registry'
 import { useStoreSelector, useStoresSelector } from '@/lib/use-session-slice'
 import { artifactPreviewTarget, type ArtifactRecord } from '@/store/artifacts'
@@ -488,6 +488,14 @@ function OverviewPaneContent() {
     void navigate(CRON_ROUTE)
   }
 
+  const openItem = (item: { value: string }) => {
+    const target = localPreviewTarget(item.value)
+
+    if (target) {
+      openPreview(target)
+    }
+  }
+
   const itemRows = [
     ...items.artifacts.map(artifact => ({
       icon: ARTIFACT_ICONS[artifact.kind],
@@ -503,7 +511,7 @@ function OverviewPaneContent() {
       key: `item:${item.id}`,
       kind: 'files' as const,
       meta: itemType(item),
-      onOpen: () => void openItemPreview(item),
+      onOpen: () => openItem(item),
       reveal: <ShowItemInFolder chat={items.chat} item={item} />,
       title: item.label
     })),

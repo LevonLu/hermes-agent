@@ -122,7 +122,7 @@ export const arCommandCenter = {
       },
       usage: {
         title: 'لوحة الاستخدام',
-        detail: 'نشاط الرموز والمهارات'
+        detail: 'نشاط الرموز والتكلفة والمهارات'
       }
     },
     providerNavigate: 'فتح المزود',
@@ -160,6 +160,8 @@ export const arCommandCenter = {
     statSessions: 'الجلسات',
     statApiCalls: 'نداءات API',
     statTokens: 'الرموز',
+    statCost: 'التكلفة',
+    actualCost: cost => `التكلفة الفعلية ${cost}`,
     loadingUsage: 'جار تحميل الاستخدام',
     noUsage: period => `لا يوجد استخدام خلال ${period} يوم`,
     retry: 'إعادة المحاولة',

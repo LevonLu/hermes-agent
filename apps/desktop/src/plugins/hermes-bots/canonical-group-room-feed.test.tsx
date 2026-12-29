@@ -62,10 +62,8 @@ vi.mock('@hermes/plugin-sdk', async () => {
     host: { ...gateway.host, requestProfile: request, onEvent } }
 })
 
-import { clearCanonicalGroupDraft } from './canonical-group-draft'
 import { keepRoomLog, keptLogs, roomLogPageAfter } from './canonical-group-log'
 import { $groupOverviews, CanonicalGroupOverview } from './canonical-group-overview'
-import { canonicalGroupKey } from './canonical-group-registry'
 import { CanonicalGroupWorkspace } from './canonical-group-workspace'
 
 const binding = { connectionId: 'local', profile: 'team', roomId: 'feed', roomName: 'Room' }
@@ -101,8 +99,7 @@ beforeEach(() => { Object.defineProperty(window, 'hermesDesktop', { configurable
 const sdkHost = async () => (await import('@hermes/plugin-sdk')).host as { retainProfile?: unknown }
 const defaultRetain = sdkHost().then(host => host.retainProfile)
 afterEach(async () => {
-  cleanup(); clearCanonicalGroupDraft(canonicalGroupKey(binding, binding.roomId))
-  vi.restoreAllMocks(); keptLogs.clear(); request.mockReset(); listeners.clear(); localStorage.clear(); vi.useRealTimers()
+  cleanup(); vi.restoreAllMocks(); keptLogs.clear(); request.mockReset(); listeners.clear(); localStorage.clear(); vi.useRealTimers()
   Object.assign(await sdkHost(), { retainProfile: await defaultRetain })
 })
 
