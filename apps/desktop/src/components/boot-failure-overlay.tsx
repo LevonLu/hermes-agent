@@ -17,6 +17,7 @@ import { DESKTOP_DOCS_URL, ROLLBACK_DOCS_URL } from '@/lib/docs'
 import { openExternalLink } from '@/lib/external-link'
 import { hostHas } from '@/lib/host-capabilities'
 import { ChevronLeft, ExternalLink, FileText, Loader2, LogIn, RefreshCw, SlidersHorizontal, Wrench } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { $desktopBoot, type DesktopBootState, triggerInPlaceBootRetry } from '@/store/boot'
 import { notify, notifyError } from '@/store/notifications'
 import { $desktopOnboarding } from '@/store/onboarding'
@@ -113,7 +114,7 @@ function resolveRecoveryActions(input: RecoveryActionsInput): { actions: Recover
       : { actions: [signInAction], hint: '' }
   }
 
-  if (input.cloudDown) {
+  if (input.cloudDown && nousAccountEnabled()) {
     const portalAction: RecoveryAction = {
       key: 'portal',
       label: copy.cloudDownCheckPortal,

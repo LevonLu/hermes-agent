@@ -899,6 +899,22 @@ describe('ToolsetConfigPanel', () => {
         ]
       })
 
+    it('omits managed providers but keeps key-based setup without Nous accounts', async () => {
+      vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+      try {
+        const choices = [...nousBrowserConfig().providers, ...config().providers]
+        getToolsetConfig.mockResolvedValue(config({ providers: choices }))
+
+        render(<ToolsetConfigPanel onConfiguredChange={vi.fn()} toolset="tts" />)
+
+        expect(await screen.findByText('ElevenLabs')).toBeTruthy()
+        expect(screen.queryByText(/Nous Subscription/)).toBeNull()
+        expect(selectToolsetProvider).not.toHaveBeenCalled()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
     it('surfaces a sign-in notice when the PUT reports needs_nous_auth', async () => {
       // Regression (Windows 11 Capabilities journey): the GUI wrote
       // browser.cloud_provider but skipped the Portal entitlement handshake,

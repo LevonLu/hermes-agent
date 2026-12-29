@@ -4,6 +4,7 @@ import type { DesktopRegistryConnection } from '@/global'
 import { NO_GATEWAY_CODE, toLocalGateway } from '@/lib/cloud-gateway-route'
 import { createCloudMachinesClient, ROUTE_MISSING_CODE } from '@/lib/cloud-machines-client'
 import { hostHas } from '@/lib/host-capabilities'
+import { nousAccountEnabled } from '@/lib/nous-account'
 
 import type {
   CloudAccountSnapshot,
@@ -24,6 +25,10 @@ let native: null | { api: Window['hermesDesktop']['api']; bridge: CloudMachinesB
  * Nous login; `toLocalGateway`).
  */
 export function cloudMachinesBridge(): CloudMachinesBridge | undefined {
+  if (!nousAccountEnabled()) {
+    return undefined
+  }
+
   const desktop = window.hermesDesktop
 
   if (!hostHas('gatewayManagement')) {

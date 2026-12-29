@@ -1,5 +1,6 @@
 import type { ModelOptionsResult } from '@hermes/shared'
 
+import { availableModelOptions } from '@/lib/nous-account'
 import type {
   AnalyticsResponse,
   AuxiliaryModelsResponse,
@@ -64,7 +65,7 @@ export function getGlobalModelOptions(
     ...capabilityScoped(profile),
     path: params.size > 0 ? `/api/model/options?${params.toString()}` : '/api/model/options',
     timeoutMs: STARTUP_REQUEST_TIMEOUT_MS
-  })
+  }).then(availableModelOptions)
 }
 
 export interface RecommendedDefaultModel {

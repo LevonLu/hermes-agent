@@ -108,6 +108,18 @@ afterEach(() => {
 })
 
 describe('the full-page Settings home (HADESK-440)', () => {
+  it('redirects an old plan link to local Settings and still offers usage and backup', () => {
+    window.hermesDesktop = { ...window.hermesDesktop!, nousAccountEnabled: false }
+    renderSettings('/settings?tab=billing&bview=plans')
+
+    expect(location().params.has('tab')).toBe(false)
+    const links = within(home())
+    expect(links.queryByRole('button', { name: /^Account & Plan/ })).toBeNull()
+    expect(links.queryByRole('button', { name: /^Backup & Transfer/ })).toBeNull()
+    expect(links.getByRole('button', { name: /^Usage/ })).toBeTruthy()
+    expect(links.getByRole('button', { name: /^Backup/ })).toBeTruthy()
+  })
+
   it('keeps the same inventory across Simple and Advanced modes', () => {
     const collect = () => [...home().querySelectorAll('.global-settings-link-row')].map(row => row.textContent)
     const { unmount } = renderSettings('/settings')

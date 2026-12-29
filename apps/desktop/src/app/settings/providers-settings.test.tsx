@@ -188,6 +188,18 @@ describe('ProvidersSettings', () => {
     }
   })
 
+  it('keeps third-party OAuth available when the Nous account is disabled', async () => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    try {
+      await renderProvidersSettings()
+
+      expect(await screen.findByText('MiniMax')).toBeTruthy()
+      expect(screen.queryByText('Nous Portal')).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('keeps expired accounts visible with their declared plan and sign-in copy', async () => {
     listOAuthProviders.mockResolvedValue({ providers: [provider('example', false, {
       flow: 'pkce', name: 'Example plan', plan_notice: 'Plan terms apply', sign_in_label: 'Sign in with Example',

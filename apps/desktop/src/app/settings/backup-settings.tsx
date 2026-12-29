@@ -21,6 +21,7 @@ import {
 } from '@/lib/hermes-cloud-agents'
 import { hostHas } from '@/lib/host-capabilities'
 import { Archive, CloudUpload } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import {
   $agentTransfers,
   $busyTransferTargets,
@@ -585,7 +586,7 @@ export function BackupSettings() {
   const owner = useMemo(() => ({ connectionId, profile }), [connectionId, profile])
   const { search } = useLocation()
   const hint = useMemo(() => (new URLSearchParams(search).get(CLOUD_AGENT_PARAM) ?? '').trim(), [search])
-  const transfer = transferAvailable()
+  const transfer = nousAccountEnabled() && transferAvailable()
   const redesign = usePortalShell()
   // Backup is also the first leg of a transfer: both copy config.yaml. Until the machine answers,
   // neither starts (Transfer's card opens a cloud sign-in on mount).

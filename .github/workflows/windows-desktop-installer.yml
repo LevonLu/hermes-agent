@@ -1,0 +1,175 @@
+name: Windows Desktop Installer
+
+on:
+  schedule:
+    - cron: '17 21 * * *' # 05:17 Asia/Shanghai
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-standalone-release
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'LevonLu/hermes-agent' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      commit: ${{ steps.integrate.outputs.commit }}
+      version: ${{ steps.integrate.outputs.version }}
+      upstream: ${{ steps.integrate.outputs.upstream }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Integrate the latest published upstream release
+        id: integrate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m scripts.releases.standalone
+
+  installer:
+    needs: sync
+    if: needs.sync.outputs.commit != ''
+    outputs:
+      artifact: windows-setup-${{ github.run_attempt }}
+      sha256: ${{ steps.setup.outputs.sha256 }}
+    runs-on: windows-2025
+    timeout-minutes: 180
+    env:
+      PYTHONUTF8: '1'
+      BUILD_COMMIT: ${{ needs.sync.outputs.commit }}
+      VERSION: ${{ needs.sync.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.sync.outputs.commit }}
+          persist-credentials: false
+
+      - name: Prepare Desktop and the bundled agent
+        run: >-
+          python scripts/bundles/desktop.py --commit "$env:BUILD_COMMIT"
+          --variant standalone --standalone-version "$env:VERSION" --prepare-only
+
+      - name: Check standalone account policy and build identity
+        working-directory: apps/desktop
+        env:
+          HERMES_HOME: ${{ runner.temp }}\account-test-home
+        run: |
+          $prepared = Get-Content '..\..\.build\desktop-job\prepared.json' -Raw | ConvertFrom-Json
+          & $prepared.node node_modules/vitest/vitest.mjs run --maxWorkers=2 `
+            electron/product-identity.test.ts src/lib/nous-account.test.ts src/components/onboarding/guide.test.tsx `
+            src/app/settings/providers-settings.test.tsx src/app/settings/settings-home.test.tsx src/app/settings/live-voice-access.test.tsx
+
+      # The agent alone occupies several GiB. Free each staging copy before
+      # creating the next one on the standard Windows runner.
+      - name: Build the unpacked application
+        run: |
+          foreach ($cache in 'python', 'pnpm', 'packager') {
+            $path = ".cache\desktop-inputs\$cache"
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+          }
+          python scripts/bundles/desktop.py --prepared .build/desktop-job/prepared.json
+
+      - name: Compile the per-user installer
+        id: setup
+        working-directory: apps/desktop
+        run: |
+          $bundle = 'release\win-unpacked'
+          $stamp = Get-Content "$bundle\resources\install-stamp.json" -Raw | ConvertFrom-Json
+          if ($stamp.commit -ne $env:BUILD_COMMIT -or $stamp.baseVersion -ne $env:VERSION -or
+              $stamp.dirty -or $stamp.payload -ne 'bundled' -or
+              $stamp.source -ne 'commit-build' -or $stamp.updateMechanism -ne 'external') {
+            throw 'Expected a self-contained build of this commit with manual updates'
+          }
+          $app = @(Get-ChildItem $bundle -File -Filter '*.exe')
+          if ($app.Count -ne 1 -or $app[0].Name -ne 'hermes-standalone.exe') { throw 'Expected standalone Desktop' }
+          Remove-Item -LiteralPath 'build\agent-payload' -Recurse -Force
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $compiler /Q "/DVersion=$($stamp.baseVersion)" "/DCommit=$($stamp.commit.Substring(0, 7))" `
+            "/DAppExe=$($app[0].Name)" packaging\windows-standalone.iss
+          if ($LASTEXITCODE) { throw "Inno Setup failed ($LASTEXITCODE)" }
+          $installer = Get-Item 'release\standalone\*-Setup.exe'
+          "path=$($installer.FullName)" >> $env:GITHUB_OUTPUT
+          "app=$($app[0].Name)" >> $env:GITHUB_OUTPUT
+          $hash = (Get-FileHash $installer.FullName).Hash.ToLowerInvariant()
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+          "SHA-256 of $($installer.Name) — $hash" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Install silently and run the bundled CLI
+        env:
+          INSTALLER: ${{ steps.setup.outputs.path }}
+          DESKTOP_EXE: ${{ steps.setup.outputs.app }}
+          HERMES_HOME: ${{ runner.temp }}\smoke-home
+        run: |
+          Remove-Item -LiteralPath 'apps\desktop\release\win-unpacked' -Recurse -Force
+          $dir = Join-Path $env:RUNNER_TEMP 'Hermes Standalone'
+          $argsList = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dir`""
+          $setup = Start-Process -FilePath $env:INSTALLER -ArgumentList $argsList -WindowStyle Hidden -Wait -PassThru
+          if ($setup.ExitCode) { throw "Installation failed ($($setup.ExitCode))" }
+          Get-Item "$dir\$env:DESKTOP_EXE", "$dir\resources\app.asar", "$dir\uninstall\unins000.exe"
+          $stamp = Get-Content "$dir\resources\install-stamp.json" -Raw | ConvertFrom-Json
+          & "$dir\resources\agent-payload\$($stamp.runtime.commands.hermes)" --version
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          path: ${{ steps.setup.outputs.path }}
+          name: windows-setup-${{ github.run_attempt }}
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [sync, installer]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.sync.outputs.version }}
+      UPSTREAM: ${{ needs.sync.outputs.upstream }}
+      BUILD_COMMIT: ${{ needs.sync.outputs.commit }}
+      SHA256: ${{ needs.installer.outputs.sha256 }}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ needs.installer.outputs.artifact }}
+          path: installer
+      - name: Verify and publish the installer on the fork
+        working-directory: installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="standalone-v$VERSION"
+          exe="Hermes-Agent-$VERSION-${BUILD_COMMIT:0:7}-win-x64-Setup.exe"
+          [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  %s\n' "$SHA256" "$exe" > "$exe.sha256"
+          sha256sum --check "$exe.sha256"
+          test "$(gh api "repos/$GH_REPO/commits/standalone-stable" --jq .sha)" = "$BUILD_COMMIT"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          Windows x64 独立安装版，内置 Hermes Agent。安装包未签名。
+          升级前请退出桌面端并停止本地网关，再运行新版安装包。
+
+          [上游 v$VERSION](https://github.com/NousResearch/hermes-agent/releases/tag/v$VERSION) · [上游提交](https://github.com/NousResearch/hermes-agent/commit/$UPSTREAM) · [构建源码](https://github.com/$GH_REPO/commit/$BUILD_COMMIT)
+
+          SHA-256 \`$SHA256\`
+          EOF
+          # A failed upload can leave a draft. Only resume this workflow's exact build.
+          if existing=$(gh release view "$tag" --json isDraft,targetCommitish); then
+            jq -e --arg sha "$BUILD_COMMIT" '.isDraft and .targetCommitish == $sha' <<< "$existing"
+            gh release upload "$tag" "$exe" "$exe.sha256" --clobber
+          else
+            gh release create "$tag" --draft --target "$BUILD_COMMIT" \
+              --title "Hermes Agent $VERSION · Windows x64" --notes-file "$RUNNER_TEMP/notes.md" \
+              "$exe" "$exe.sha256"
+          fi
+          gh release edit "$tag" --draft=false --latest --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "$tag" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

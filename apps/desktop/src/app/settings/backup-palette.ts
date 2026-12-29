@@ -1,8 +1,13 @@
 import type { Translations } from '@/i18n'
 import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import { Archive, CloudUpload, type IconComponent } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 
 export const BACKUP_SETTINGS_HREF = '/settings?tab=backup'
+
+export function backupOnly(): boolean {
+  return !nousAccountEnabled() || servedByHermesCloud()
+}
 
 /** The query param naming the cloud agent to preselect in the transfer list. */
 export const CLOUD_AGENT_PARAM = 'cloudAgent'
@@ -40,7 +45,7 @@ export function backupPaletteEntries(t: Translations): BackupPaletteEntry[] {
       keywords: ['backup', 'export', 'archive', 'save', 'download', 'settings'],
       label: copy.backupCommand
     },
-    ...(servedByHermesCloud()
+    ...(backupOnly()
       ? []
       : [
           {

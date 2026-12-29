@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n'
 import { Check, ChevronDown, ChevronLeft, KeyRound, Loader2 } from '@/lib/icons'
 import { isSubmitEnter } from '@/lib/ime'
 import { connectsWithApiKey } from '@/lib/model-options'
+import { nousAccountEnabled, providerAvailable } from '@/lib/nous-account'
 import { isProviderSetupErrorMessage } from '@/lib/provider-setup-errors'
 import { cn } from '@/lib/utils'
 import { $desktopBoot, type DesktopBootState } from '@/store/boot'
@@ -27,6 +28,7 @@ import {
   confirmOnboardingModel,
   DEFAULT_MANUAL_ONBOARDING_REASON,
   DEFAULT_ONBOARDING_REASON,
+  type DesktopOnboardingState,
   dismissFirstRunOnboarding,
   type OnboardingContext,
   peekPendingProviderOAuth,
@@ -204,6 +206,17 @@ function useApiKeyCatalog(scope: OnboardingContext['scope']): ApiKeyOption[] {
 // → surface-out (520ms, held back by [transition-delay:660ms]). Finalize after.
 const ONBOARDING_EXIT_MS = 1180
 
+function useOnboardingFreeTier(onboarding: DesktopOnboardingState) {
+  const status = useStore($freeTierStatus)
+  const accountEnabled = nousAccountEnabled()
+
+  return {
+    accountEnabled,
+    freeTierReady: accountEnabled && onboarding.freeTierReady,
+    setupFailure: accountEnabled && !onboarding.manual ? freeTierSetupFailure(status) : null
+  }
+}
+
 export function DesktopOnboardingOverlay({
   enabled,
   onCompleted,
@@ -337,8 +350,7 @@ export function DesktopOnboardingOverlay({
       }),
     [ctx]
   )
-  const freeTierStatus = useStore($freeTierStatus)
-  const setupFailure = !onboarding.manual ? freeTierSetupFailure(freeTierStatus) : null
+  const { accountEnabled, freeTierReady, setupFailure } = useOnboardingFreeTier(onboarding)
 
   // When the Providers settings page asked to connect a specific provider, the
   // store stashed its id. Once the provider list has loaded and we're back at
@@ -383,7 +395,7 @@ export function DesktopOnboardingOverlay({
   // do we know whether to dismiss (true) or surface the picker (false).
   // EXCEPTION: manual mode (user opened the selector from a working app to
   // add/switch a provider) shows the overlay regardless of configured state.
-  if (onboarding.configured === true && !onboarding.manual && !onboarding.freeTierReady) {
+  if (onboarding.configured === true && !onboarding.manual && !freeTierReady) {
     return null
   }
 
@@ -395,7 +407,7 @@ export function DesktopOnboardingOverlay({
   // reported a provider setup error), never by a passive readiness round. Now
   // that the skip is durable, without this a genuinely broken provider could
   // leave the user with a prompt that silently refuses to send and no picker.
-  if (onboarding.firstRunSkipped && !onboarding.requested && !onboarding.manual && !onboarding.freeTierReady) {
+  if (onboarding.firstRunSkipped && !onboarding.requested && !onboarding.manual && !freeTierReady) {
     return null
   }
 
@@ -423,7 +435,7 @@ export function DesktopOnboardingOverlay({
   // The free-tier intro owns the overlay while it is up: the app is already
   // configured, so there is no picker to show and no runtime gate to wait on.
   // A manual open (the user asked for the picker) outranks it.
-  const freeTierIntro = onboarding.freeTierReady && !onboarding.manual && flow.status === 'idle'
+  const freeTierIntro = freeTierReady && !onboarding.manual && flow.status === 'idle'
   const ready = freeTierIntro || onboarding.manual || (enabled && onboarding.configured === false)
   const showPicker = !freeTierIntro && (flow.status === 'idle' || flow.status === 'success')
   // The free-tier welcome stays unframed (`bare`); the model confirmation uses a
@@ -436,7 +448,7 @@ export function DesktopOnboardingOverlay({
       {showPicker || !ready ? <Header page={!onboarding.manual} /> : null}
       <div className="onboarding-body grid gap-3 p-5">
         {reason ? <ReasonNotice reason={reason} /> : null}
-        {ready && showPicker && !freeTierIntro && !onboarding.manual ? <FreeTierSetupNotice ctx={ctx} /> : null}
+        {accountEnabled && ready && showPicker && !onboarding.manual ? <FreeTierSetupNotice ctx={ctx} /> : null}
         {ready ? (
           freeTierIntro ? (
             <FreeTierReadyPanel
@@ -641,7 +653,10 @@ export function Picker({ ctx }: { ctx: OnboardingContext }) {
     setOnboardingMode('apikey')
   }
 
-  const ordered = useMemo(() => (providers ? sortProviders(providers) : []), [providers])
+  const ordered = useMemo(
+    () => (providers ? sortProviders(providers.filter(p => providerAvailable(p.id))) : []),
+    [providers]
+  )
   const hasOauth = ordered.length > 0
   const apiKeyOptions = useApiKeyCatalog(ctx.scope)
   const select = (p: OAuthProvider) => void startProviderOAuth(p, ctx)
@@ -759,7 +774,8 @@ function KeyFormStep({
   onSelect: (provider: OAuthProvider) => void
   providers: OAuthProvider[]
 }) {
-  const nous = localEndpoint ? null : (providers.find(p => p.id === FEATURED_ID) ?? NOUS_FALLBACK)
+  const nous =
+    localEndpoint || !nousAccountEnabled() ? null : (providers.find(p => p.id === FEATURED_ID) ?? NOUS_FALLBACK)
 
   return (
     <div className="grid gap-3">

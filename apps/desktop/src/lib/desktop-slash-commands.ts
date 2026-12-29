@@ -1,6 +1,7 @@
 import { hyphenatedSlashName, lookupSlashName } from '@hermes/shared/slash'
 
 import { translateNow } from '@/i18n/runtime'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { peekCachedSlashCompletion } from '@/lib/slash-completion-cache'
 
 import {
@@ -683,6 +684,10 @@ export function canonicalDesktopSlashCommand(command: string): string {
 /** Resolve a command (or alias) to its desktop spec, or null for unknown/extension commands. */
 export function resolveDesktopCommand(command: string): DesktopCommandSpec | null {
   const canonical = canonicalDesktopSlashCommand(command)
+  if (canonical === '/billing' && !nousAccountEnabled()) {
+    return { name: canonical, surface: unavailable('terminal') }
+  }
+
   const local = SPEC_BY_NAME.get(canonical)
   const catalog = specFromCatalog(command)
 

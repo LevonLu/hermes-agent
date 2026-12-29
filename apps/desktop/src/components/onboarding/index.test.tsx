@@ -4,7 +4,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GatewayServiceStatus, HermesConnection } from '@/global'
 import { en } from '@/i18n/en'
 import { resetGatewayAutostartOffer } from '@/store/gateway-autostart'
-import { $desktopOnboarding, type DesktopOnboardingState, type OnboardingContext } from '@/store/onboarding'
+import {
+  $desktopOnboarding,
+  type DesktopOnboardingState,
+  type OnboardingContext,
+  peekPendingProviderOAuth,
+  startManualProviderOAuth
+} from '@/store/onboarding'
 import { $connection } from '@/store/session'
 import { makeOAuthProvider } from '@/test/oauth-provider'
 import type { OAuthProvider } from '@/types/hermes'
@@ -30,6 +36,7 @@ const ctx: OnboardingContext = { requestGateway: async () => undefined as never 
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
 
   try {
     window.localStorage.clear()
@@ -52,6 +59,21 @@ afterEach(() => {
 })
 
 describe('onboarding Picker', () => {
+  it('ignores Nous sign-in handoffs in standalone builds and leaves other providers accessible', () => {
+    vi.stubGlobal('hermesDesktop', { nousAccountEnabled: false })
+    setProviders([makeOAuthProvider('anthropic', 'Anthropic Claude'), makeOAuthProvider('nous', 'Nous Portal')])
+    startManualProviderOAuth('nous')
+    expect(peekPendingProviderOAuth()).toBeNull()
+    expect($desktopOnboarding.get().manual).toBe(false)
+
+    render(<Picker ctx={ctx} />)
+    expect(screen.getByText('Anthropic Account')).toBeTruthy()
+    expect(screen.queryByText('Nous Portal')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.onboarding.haveApiKey }))
+    expect(screen.getByPlaceholderText(en.onboarding.pasteApiKey)).toBeTruthy()
+    expect(screen.queryByText('Nous Portal')).toBeNull()
+  })
+
   it('features Nous Portal and hides other providers behind a disclosure', () => {
     setProviders([makeOAuthProvider('anthropic', 'Anthropic Claude'), makeOAuthProvider('nous', 'Nous Portal')])
     render(<Picker ctx={ctx} />)

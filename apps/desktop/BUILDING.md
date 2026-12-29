@@ -9,6 +9,7 @@ commands package the current desktop build; they do not stage a fresh runtime.
 |---|---|---|
 | Windows x64 / ARM64, sideload | Signed per-architecture MSIX packages, combined into a universal `.msixbundle`; `.appinstaller` descriptor | Windows App Installer |
 | Windows x64 / ARM64, Store | Store-identity MSIX packages and a separate Store bundle | Microsoft Store |
+| Windows x64, standalone | Unsigned per-user Inno Setup EXE with the bundled agent | Run a newer installer manually |
 | macOS ARM64 (Apple Silicon) | Signed, notarized `Hermes Agent.app` in DMG and ZIP artifacts | `electron-updater` with Squirrel.Mac |
 | Linux x64 / ARM64 | AppImage (`x86_64` and `arm64`), built and install-smoked on canary tags and opt-in `--with linux` stable claims; the local builder (`scripts/build-bundle.sh`) builds them without the smoke | Canary and opt-in stable builds: `electron-updater` (`AppImageUpdater`) from `releases/linux/<channel>/<channel>-linux{,-arm64}.yml`, published only when both arches pass smoke (stable reconciled post-publication via `linux-evidence.json`). Local builds without a baked feed URL: external replacement |
 
@@ -30,12 +31,55 @@ deletes its temporary extraction when the app quits (unless `NO_CLEANUP` is
 set), and the CLI links and gateway stop working with it.
 The source-script support ranges (`install.ps1` / `install.sh`) are separate
 from these package floors.
-Windows desktop packaging uses MSIX, not NSIS or MSI.
+The official Windows release workflows use MSIX.
 
 `bundled` carries the local runtime. `store` carries the same runtime under
 Partner Center's package identity. `light` is a remote-only client without
 Python or a local agent. Every canary builds and smoke-tests it for macOS,
 Windows and Linux (`desktop-release-light.yml`); stable releases do not build it yet.
+
+## Standalone Windows installer
+
+Download the unsigned Windows x64 EXE and its SHA-256 file from
+[the fork's releases](https://github.com/LevonLu/hermes-agent/releases).
+Windows may show an unknown publisher warning. Close Desktop and stop the
+bundled gateway before running a newer installer. Builds reuse the same
+per-user install directory and desktop preferences. Updates are manual.
+
+The standalone desktop uses local or third-party providers without a Nous
+account. The installer preserves existing profiles and credentials. The shared
+CLI, gateway and browser Webapp retain their own provider and account features.
+
+### Publishing a standalone release
+
+**Windows Desktop Installer** runs daily at 21:17 UTC (05:17 in Shanghai).
+To retry immediately, choose **Actions → Windows Desktop Installer → Run workflow**
+on `main` in `LevonLu/hermes-agent`. The workflow uses the built-in GitHub
+token. It needs Actions enabled, permission to write contents on the integration
+branches, and permission to create releases.
+
+- `main` holds the fork's customizations since the fork point in
+  `scripts/releases/standalone.py`. Keep that base intact. Merging upstream
+  development commits here would include them in future installers.
+- `standalone-upstream` imports the newest published stable SemVer release
+  from `NousResearch/hermes-agent`, retaining the fork's workflows. Drafts,
+  prereleases and bare tags are ignored.
+- `standalone-stable` merges both histories. On conflict the run stops before
+  building and links a resolution branch in the run summary. If permitted,
+  Actions also opens a pull request. Resolve with a merge commit so subsequent
+  releases recognize both histories, then rerun the workflow.
+- The read-only Windows build uses the merged commit and the release version,
+  checks the standalone UI policy, wraps the unpacked app with Inno Setup,
+  and silently installs and runs the bundled CLI. A separate publishing job
+  verifies the SHA-256 and release target before publishing the EXE and checksum
+  under `standalone-vX.Y.Z`. A published version is never overwritten.
+  A failed build is retried at the next check. An upload interrupted after
+  drafting can be resumed for the same commit.
+
+To stage the application locally from a clean Windows x64 checkout, run
+`python scripts/bundles/desktop.py --commit <full-sha> --variant standalone --standalone-version <X.Y.Z>`.
+Use the workflow's Inno Setup step with `packaging/windows-standalone.iss` to
+wrap `apps/desktop/release/win-unpacked`.
 
 ## Testing Hermes Light
 

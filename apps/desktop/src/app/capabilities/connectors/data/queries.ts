@@ -6,6 +6,7 @@ import { GATEWAY_NOT_CONNECTED_MESSAGE } from '@/api/client'
 import type { ProfileScope } from '@/hermes'
 import { translateNow } from '@/i18n'
 import { isMissingRpcMethod, isOutOfSyncRpcParams } from '@/lib/gateway-rpc'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { queryClient } from '@/lib/query-client'
 import { $freeTierTurnCompleted, noteFreeTierAppConnected } from '@/store/free-tier-sign-in'
 import { notifyError } from '@/store/notifications'
@@ -102,7 +103,7 @@ export function useConnectorsListQuery(scope: ProfileScope, enabled = true) {
   return useQuery({
     ...read('list'),
     ...listSeed,
-    enabled,
+    enabled: enabled && nousAccountEnabled(),
     queryFn: () => listConnectors(scope).catch(reportVersionSkew),
     queryKey: connectorsListQueryKey(scope)
   })
@@ -119,19 +120,21 @@ export function useHostedConnectors(scope: ProfileScope): HostedConnectorsView {
   const catalog = useQuery({
     ...read('catalog'),
     ...catalogSeed,
+    enabled: nousAccountEnabled(),
     queryFn: () => connectorCatalog(scope),
     queryKey: connectorsCatalogQueryKey(scope)
   })
 
   const accounts = useQuery({
     ...read('accounts'),
+    enabled: nousAccountEnabled(),
     queryFn: () => connectorAccounts(scope),
     queryKey: connectorsAccountsQueryKey(scope)
   })
 
   // Rules exist only for an identity. The page list is empty until one does (no token, no gateway
   // read), so rules are asked for once it has rows.
-  const listed = (list.data?.connectors.length ?? 0) > 0
+  const listed = nousAccountEnabled() && (list.data?.connectors.length ?? 0) > 0
 
   // The identity can appear outside this page (an agent connect in a chat). Until the list has rows,
   // every finished turn or connect re-reads the list, catalog and accounts, which then move to the signed-in routes.
@@ -180,7 +183,7 @@ export function useHostedConnectors(scope: ProfileScope): HostedConnectorsView {
     return { rows: joinHostedConnectors(input), titles: connectorTitles(input) }
   }, [accounts.data, catalog.data, list.data, policyView, rulesFailed])
 
-  const phase = hostedPhase({
+  const phase = !nousAccountEnabled() ? 'unavailable' : hostedPhase({
     available: list.data?.available,
     errored: listError !== null,
     pending: list.isPending,

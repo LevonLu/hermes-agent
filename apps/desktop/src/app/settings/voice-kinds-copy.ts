@@ -1,6 +1,7 @@
 import { useI18n } from '@/i18n'
 import { redesignCopy } from '@/i18n/redesign-copy'
 import type { BundledLocale } from '@/i18n/types'
+import { nousAccountEnabled } from '@/lib/nous-account'
 
 /**
  * The two kinds of voice call, named the same on every surface that picks or reports one:
@@ -217,5 +218,21 @@ export const voiceKindsCopy = redesignCopy('voiceKinds', copy)
 export function useVoiceKindsCopy(): VoiceKindsCopy {
   const { locale } = useI18n()
 
-  return voiceKindsCopy(locale)
+  const kinds = voiceKindsCopy(locale)
+
+  if (nousAccountEnabled()) {
+    return kinds
+  }
+
+  // Classic releases predate the separate Auto and billing explanations.
+  const hint = 'autoOrder' in kinds && typeof kinds.autoOrder === 'string'
+    ? kinds.autoOrder
+    : `GPT-Live · ${kinds.needsSignInOrKey('ChatGPT', 'OpenAI')}`
+
+  return {
+    ...kinds,
+    ...('billingOrder' in kinds && { billingOrder: '' }),
+    howToLive: hint,
+    menuLiveHint: hint
+  }
 }

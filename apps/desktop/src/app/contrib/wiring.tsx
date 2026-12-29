@@ -32,6 +32,7 @@ import { emitGatewayEvent } from '@/contrib/events'
 import { getLatestSessionMessages } from '@/hermes'
 import { translateNow } from '@/i18n'
 import { type ChatMessage, chatMessageText } from '@/lib/chat-messages'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { isMessagingSource } from '@/lib/session-source'
 import { clearAgentPluginRestartsForConnectionSwitch } from '@/store/agent-plugin-restart'
 import { $billingSettingsRequest } from '@/store/billing-block'
@@ -284,7 +285,7 @@ function useStatusbarSurfaces(
             <>
               <NotificationBell />
               <NewVersionNotice />
-              <PortalFreeTierSignIn />
+              {nousAccountEnabled() && <PortalFreeTierSignIn />}
               <PortalStatusBarSource
                 actions={actions}
                 agentsOpen={agentsOpen}
@@ -342,7 +343,7 @@ function useRecoveryRequestToasts(): void {
 
     billingSettingsSeenRef.current = billingSettingsRequest
 
-    if (billingSettingsRequest > 0) {
+    if (nousAccountEnabled() && billingSettingsRequest > 0) {
       navigate(`${SETTINGS_ROUTE}?tab=billing`)
     }
   }, [billingSettingsRequest, navigate])

@@ -11,6 +11,7 @@ import {
 } from '@/hermes'
 import { useI18n } from '@/i18n'
 import { Loader2 } from '@/lib/icons'
+import { providerAvailable } from '@/lib/nous-account'
 import { asText } from '@/lib/text'
 import { notifyError } from '@/store/notifications'
 import { requestRoute } from '@/store/recovery-requests'
@@ -25,7 +26,7 @@ import type {
 import { useAgentSettingsEditorCopy } from '../agent-settings/settings-copy'
 
 import { ConfigField } from './config-field'
-import { commandProviderNames, enumOptionsFor, getNested } from './helpers'
+import { commandProviderNames, enumOptionsFor, getNested, toolProviderAvailable } from './helpers'
 import { EnvVarField, PostSetupRunner } from './toolset-config-panel'
 import { type OAuthPendingState, ToolsetPostSetupAction, useToolsetOAuth } from './toolset-oauth'
 
@@ -73,7 +74,7 @@ interface SttPickerInput {
 function sttPicker({ rows, value, auto, commands, statusLabel, notInPlanLabel, agentCopy }: SttPickerInput) {
   const rowStatus = (row: ToolProvider): ToolProviderStatus => row.status ?? 'ready'
   const rowValues = rows.map(sttSelectionValue)
-  const extraCommands = commands.filter(name => !rowValues.includes(name))
+  const extraCommands = commands.filter(name => providerAvailable(name) && !rowValues.includes(name))
   const labels: Record<string, string> = Object.fromEntries(rows.map(row => [sttSelectionValue(row), row.name]))
 
   const hints = Object.fromEntries(
@@ -87,7 +88,7 @@ function sttPicker({ rows, value, auto, commands, statusLabel, notInPlanLabel, a
   // Unset is autodetect: the backend names what it runs now.
   const automatic = auto !== undefined
   const selected = automatic ? undefined : selectedSttRow(rows, value)
-  const shown = automatic ? '' : selected ? sttSelectionValue(selected) : value
+  const shown = automatic || !providerAvailable(value) ? '' : selected ? sttSelectionValue(selected) : value
 
   if (automatic) {
     labels[''] =
@@ -180,7 +181,7 @@ export function SttProviderField({
   // alone would otherwise pass for one); an older one or a failed read keeps the plain select.
   const rows =
     data?.has_category && data.providers.some(row => row.stt_provider)
-      ? data.providers.filter(row => sttSelectionValue(row))
+      ? data.providers.filter(row => sttSelectionValue(row) && toolProviderAvailable(row))
       : []
 
   if (isError || (data && rows.length === 0)) {
@@ -199,7 +200,7 @@ export function SttProviderField({
 
   const { automatic, hints, labels, options, setup, shown } = sttPicker({
     agentCopy,
-    auto: value.trim() ? undefined : (data?.stt_auto_provider ?? undefined),
+    auto: value.trim() || !providerAvailable(data?.stt_auto_provider) ? undefined : (data?.stt_auto_provider ?? undefined),
     commands: commandProviderNames(config, 'stt'),
     rows,
     statusLabel: {

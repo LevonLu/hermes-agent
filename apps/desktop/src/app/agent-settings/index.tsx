@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { OverflowTip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { offerCloudSignInRefusal } from '@/lib/browser-transport'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { isBrowserHostedDesktop } from '@/lib/platform'
 import { openRosterBot } from '@/plugins/hermes-bots/roster-actions'
 import { $agentPlugins, $agentPluginsOwnerKey, $agentPluginsProfile } from '@/store/agent-plugins'
@@ -106,7 +107,8 @@ export function AgentSettingsView(props: AgentSettingsViewProps) {
       return true
     } catch (err) {
       // A refused Nous login reads as the sign-in prompt's own words, and offers that prompt.
-      setError(offerCloudSignInRefusal(err)?.message ?? (err instanceof Error ? err.message : t.errors.genericFailure))
+      const refusal = nousAccountEnabled() ? offerCloudSignInRefusal(err) : null
+      setError(refusal?.message ?? (err instanceof Error ? err.message : t.errors.genericFailure))
 
       return false
     } finally {

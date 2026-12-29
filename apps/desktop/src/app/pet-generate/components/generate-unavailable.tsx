@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { ExternalLink } from '@/lib/external-link'
 import { PawPrint, Settings2 } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 
 interface GenerateUnavailableProps {
   onSetup: () => void
@@ -29,10 +30,12 @@ export function GenerateUnavailable({ onSetup }: GenerateUnavailableProps) {
       </Button>
       <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-[0.6875rem] text-(--ui-text-tertiary)">
         <span>Grab a key from</span>
+        {nousAccountEnabled() && <>
         <ExternalLink href="https://portal.nousresearch.com" showExternalIcon={false}>
           Nous Portal
         </ExternalLink>
         <span>·</span>
+        </>}
         <ExternalLink
           className="opacity-40 transition-opacity hover:opacity-100"
           href="https://openrouter.ai/keys"

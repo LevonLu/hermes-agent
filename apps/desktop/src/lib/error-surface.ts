@@ -1,5 +1,7 @@
 import { externalUrlTarget } from '@hermes/shared'
 
+import { isNousProvider, nousAccountEnabled } from '@/lib/nous-account'
+
 import { providerDisplayName } from './model-status-label'
 
 // Structured turn-error descriptor forwarded by the gateway (see
@@ -534,6 +536,10 @@ const PROVIDER_SETTINGS_URLS: Record<string, string> = {
 
 /** The provider's own settings page (privacy/data policy), when Hermes knows one. */
 export function providerSettingsUrl(surface?: ErrorSurface | null): string | undefined {
+  if (!nousAccountEnabled() && isNousProvider(surface?.provider)) {
+    return undefined
+  }
+
   return PROVIDER_SETTINGS_URLS[(surface?.provider || '').toLowerCase()]
 }
 
@@ -697,6 +703,13 @@ function rawErrorCardActions(surface: ErrorSurface | null | undefined): ErrorCar
 
 /** `canRerun` false: the failed turn has no prompt to resend, so the card offers no retry. */
 export function errorCardActions(surface: ErrorSurface | null | undefined, canRerun = true): ErrorCardActions {
+  if (surface && !nousAccountEnabled() && (
+    isNousProvider(surface.provider) || isFreeTierSurface(surface) || surface.code === 'free_plan_limit' ||
+    surface.code === 'usage_window' || (surface.code === 'data_policy_denied' && surface.freeModel)
+  )) {
+    return { primary: 'switch_provider' }
+  }
+
   const actions = rawErrorCardActions(surface)
 
   return !canRerun || surface?.toolsMayHaveRun === true ? stripBlindRetryActions(actions) : actions

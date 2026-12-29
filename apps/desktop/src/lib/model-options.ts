@@ -3,6 +3,7 @@ import type { QueryFunctionContext } from '@tanstack/react-query'
 
 import { getGlobalModelOptions, type HermesGateway } from '@/hermes'
 import { contextPickBase } from '@/lib/context-variant'
+import { availableModelOptions } from '@/lib/nous-account'
 import { queryClient } from '@/lib/query-client'
 
 type CatalogProviderIdentity = Partial<Pick<ModelOptionProvider, 'aliases' | 'name'>> &
@@ -332,7 +333,7 @@ export async function requestModelOptions({
     let gatewayOptions: ModelOptionsResult | undefined
 
     try {
-      gatewayOptions = await dispatch<ModelOptionsResult>('model.options', params)
+      gatewayOptions = availableModelOptions(await dispatch<ModelOptionsResult>('model.options', params))
     } catch (error) {
       gatewayError = error
     }

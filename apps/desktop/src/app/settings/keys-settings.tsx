@@ -20,7 +20,7 @@ import {
   credentialRowLabel
 } from './credential-key-ui'
 import { useEnvCredentials } from './env-credentials'
-import { asText } from './helpers'
+import { asText, credentialAvailable } from './helpers'
 import { SectionHeading, SettingsContent, SettingsSkeleton } from './primitives'
 import { SettingsProfileScope } from './profile-scope'
 import { SettingsCard } from './settings-card'
@@ -161,6 +161,7 @@ export function KeysSettings({ view, groupBy, onViewChange }: KeysSettingsProps)
       .filter(
         ([key, info]) =>
           !info.channel_managed &&
+          credentialAvailable(key, info) &&
           cats.includes(asText(info.category)) &&
           isListed(key)
       )

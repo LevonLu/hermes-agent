@@ -517,6 +517,31 @@ describe('ModelSettings', () => {
     )
   })
 
+  it('keeps other model providers selectable without reviving an old Nous assignment', async () => {
+    vi.stubGlobal('hermesDesktop', { ...window.hermesDesktop, nousAccountEnabled: false })
+    try {
+      getGlobalModelOptions.mockResolvedValue({
+        providers: [{ name: 'OpenAI', slug: 'openai', models: ['my-model'], authenticated: true }]
+      })
+      getAuxiliaryModels.mockResolvedValue({
+        main: { provider: 'nous', model: 'hermes-4' },
+        tasks: [{ task: 'vision', provider: 'nous', model: 'hermes-4', base_url: '', reasoning_effort: null }]
+      })
+
+      renderModelSettings()
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Change' }))[0])
+      const apply = (await screen.findAllByRole('button', { name: 'Apply' })).at(-1) as HTMLButtonElement
+      expect(apply.disabled).toBe(true)
+
+      fireEvent.click((await screen.findAllByRole('combobox'))[0])
+      expect(await screen.findByRole('option', { name: 'OpenAI' })).toBeTruthy()
+      expect(screen.queryByRole('option', { name: /nous/i })).toBeNull()
+      expect(setModelAssignment).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('edits auxiliary reasoning effort and applies it with the assignment', async () => {
     getAuxiliaryModels.mockResolvedValueOnce({
       main: { provider: 'nous', model: 'hermes-4' },

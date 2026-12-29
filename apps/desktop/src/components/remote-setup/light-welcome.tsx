@@ -9,6 +9,7 @@ import { DialogPortalContainerContext } from '@/components/ui/dialog-portal-cont
 import { Tip } from '@/components/ui/tooltip'
 import { useI18n } from '@/i18n'
 import { ChevronDown, Cloud, ExternalLink, Link, Monitor } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 
 import { FirstRunRemoteSetup } from './first-run'
 import { PortalProgress } from './light-portal-connect'
@@ -19,7 +20,8 @@ export function LightWelcome() {
   const { locale, t } = useI18n()
   const copy = lightSetupCopy(locale)
   const portal = usePortalSetup()
-  const [otherWays, setOtherWays] = useState(false)
+  const account = nousAccountEnabled()
+  const [otherWays, setOtherWays] = useState(!account)
   const [remote, setRemote] = useState(false)
   const [stage, setStage] = useState<HTMLDivElement | null>(null)
   const options = useId()
@@ -44,7 +46,7 @@ export function LightWelcome() {
           {!choosing && (
             <header className="text-center">
               <h2 className="light-setup-title">{copy.welcome}</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{copy.intro}</p>
+              {account && <p className="mt-2 text-sm text-muted-foreground">{copy.intro}</p>}
             </header>
           )}
           <div className="light-setup-card grid min-w-0 grid-cols-1 gap-5 rounded-2xl bg-card p-5 shadow-nous sm:p-8">
@@ -52,26 +54,30 @@ export function LightWelcome() {
               <PortalProgress firstRun portal={portal} />
             ) : (
               <>
-                <Button onClick={() => void portal.discover()} size="touch">
-                  <Cloud className="size-5" />
-                  {t.install.signInWith('Nous Portal')}
-                </Button>
+                {account && (
+                  <Button onClick={() => void portal.discover()} size="touch">
+                    <Cloud className="size-5" />
+                    {t.install.signInWith('Nous Portal')}
+                  </Button>
+                )}
                 {portal.loginFailed && (
                   <Button onClick={() => void portal.discover('another')} size="touch" variant="secondary">
                     {t.install.changeCloudAccount}
                   </Button>
                 )}
-                <div className="grid gap-3 border-t border-(--ui-stroke-tertiary) pt-5">
-                  <Button
-                    aria-controls={otherWays ? options : undefined}
-                    aria-expanded={otherWays}
-                    className="justify-between px-0 text-sm font-normal"
-                    onClick={() => setOtherWays(!otherWays)}
-                    variant="text"
-                  >
-                    {copy.other}
-                    <ChevronDown className={otherWays ? 'rotate-180' : undefined} />
-                  </Button>
+                <div className={account ? 'grid gap-3 border-t border-(--ui-stroke-tertiary) pt-5' : undefined}>
+                  {account && (
+                    <Button
+                      aria-controls={otherWays ? options : undefined}
+                      aria-expanded={otherWays}
+                      className="justify-between px-0 text-sm font-normal"
+                      onClick={() => setOtherWays(!otherWays)}
+                      variant="text"
+                    >
+                      {copy.other}
+                      <ChevronDown className={otherWays ? 'rotate-180' : undefined} />
+                    </Button>
+                  )}
                   {otherWays && (
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" id={options}>
                       <Tip label={copy.remoteHelp}>
@@ -110,7 +116,7 @@ export function LightWelcome() {
           </div>
           <footer className="grid gap-1 text-center text-xs text-muted-foreground [&_a]:underline">
             <p>{t.install.remoteAccessOff}</p>
-            {!choosing && (
+            {account && !choosing && (
               <p>
                 <TermsNotice />
               </p>

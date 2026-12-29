@@ -90,6 +90,7 @@ import {
   VolumeXIcon,
   XIcon
 } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { extractPreviewTargets } from '@/lib/preview-targets'
 import { markAssistantIdSpoken } from '@/lib/spoken-reply'
 import { $touchPointer } from '@/lib/touch-interaction'
@@ -1096,7 +1097,7 @@ async function openProfileDir(
 const ErrorCard: FC<{ onDismiss?: () => void }> = ({ onDismiss }) => {
   const surface = useErrorSurface()
 
-  return surface?.code === 'free_plan_limit' ? (
+  return nousAccountEnabled() && surface?.code === 'free_plan_limit' ? (
     <FreePlanLimitCard surface={surface} />
   ) : (
     <TurnErrorCard onDismiss={onDismiss} surface={surface} />
@@ -1317,7 +1318,7 @@ const OpenBillingAction: FC<{ className: string; label: string; surface?: ErrorS
 
   const nousBilling = surface?.code === 'usage_window' || (surface?.provider || 'nous').toLowerCase() === 'nous'
 
-  if (!block && !nousBilling) {
+  if (!block && (!nousBilling || !nousAccountEnabled())) {
     return null
   }
 

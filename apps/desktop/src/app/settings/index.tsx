@@ -12,7 +12,6 @@ import { type Translations, useI18n } from '@/i18n'
 import { DOCS_URL } from '@/lib/docs'
 import { openExternalLink } from '@/lib/external-link'
 import { triggerHaptic } from '@/lib/haptics'
-import { servedByHermesCloud } from '@/lib/hermes-cloud-host'
 import {
   Activity,
   Archive,
@@ -39,6 +38,7 @@ import {
 } from '@/lib/icons'
 import { isEditableTarget } from '@/lib/keybinds/combo'
 import { typeToFocusChar } from '@/lib/keybinds/composer-focus-keys'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { cn } from '@/lib/utils'
 import { $commandPaletteOpen, openCommandPalettePage } from '@/store/command-palette'
 import { $activeConnectionId } from '@/store/connections'
@@ -57,6 +57,7 @@ import { COMMAND_CENTER_ROUTE, SETTINGS_ROUTE } from '../routes'
 
 import { AboutSettings } from './about-settings'
 import { AppearanceSettings } from './appearance-settings'
+import { backupOnly } from './backup-palette'
 import { BackupSettings } from './backup-settings'
 import { BILLING_VIEWS, BillingSettings, type BillingSubView } from './billing'
 import { deriveBillingView, useBillingState, useSubscriptionState } from './billing/use-billing-state'
@@ -331,6 +332,18 @@ function ClassicCommandCenterTabRedirect({ simplified, view }: { simplified: boo
   return null
 }
 
+function defaultSettingsView(simplified: boolean): SettingsViewId {
+  return simplified && nousAccountEnabled() ? 'billing' : 'config:model'
+}
+
+function useCanViewPlans() {
+  const billingState = useBillingState(nousAccountEnabled())
+  const subscriptionState = useSubscriptionState(nousAccountEnabled())
+  const presentation = deriveBillingView(billingState.data, subscriptionState.data)
+
+  return presentation.status === 'normal' && Boolean(presentation.plan?.action)
+}
+
 function useSettingsNavigation(simplified: boolean, search: string) {
   const navigate = useNavigate()
   const page = simplified ? globalSettingsPage(search) : null
@@ -389,11 +402,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
     }
   }, [navigate, search])
 
-  const [activeView] = useRouteEnumParam(
-    'tab',
-    SETTINGS_VIEWS,
-    (simplified ? 'billing' : 'config:model') as SettingsViewId
-  )
+  const [activeView] = useRouteEnumParam('tab', SETTINGS_VIEWS, defaultSettingsView(simplified))
 
   useEffect(() => recordSettingsUse(showsHome, activeView), [activeView, showsHome])
 
@@ -442,10 +451,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   const [providerView, setProviderView] = useRouteEnumParam<ProviderView>('pview', PROVIDER_VIEWS, 'accounts')
   const [keysView] = useRouteEnumParam<KeysView>('kview', KEYS_VIEWS, 'tools')
   const [billingView] = useRouteEnumParam<BillingSubView>('bview', BILLING_VIEWS, 'overview')
-  const billingState = useBillingState()
-  const subscriptionState = useSubscriptionState()
-  const billingPresentation = deriveBillingView(billingState.data, subscriptionState.data)
-  const canViewPlans = billingPresentation.status === 'normal' && Boolean(billingPresentation.plan?.action)
+  const canViewPlans = useCanViewPlans()
 
   // Jump to a section + its sub-view in one navigate. Two sequential setters
   // would each read the same stale `search` and the second would clobber the
@@ -675,9 +681,9 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
           // On a Webapp Hermes Cloud serves, the page is backup only: that tab IS a cloud agent.
           {
             active: activeView === 'backup',
-            icon: servedByHermesCloud() ? Archive : CloudUpload,
+            icon: backupOnly() ? Archive : CloudUpload,
             id: 'backup',
-            label: servedByHermesCloud() ? t.settings.nav.backupOnly : t.settings.nav.backup,
+            label: backupOnly() ? t.settings.nav.backupOnly : t.settings.nav.backup,
             onSelect: () => setActiveView('backup')
           },
           {
@@ -699,7 +705,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
             onSelect: () => setActiveView('about')
           }
         ] as OverlayNavGroup[]
-      ).map(group => {
+      ).filter(group => group.id !== 'billing' || nousAccountEnabled()).map(group => {
         const view = group.id as SettingsViewId
         const children = settingsSubpages(view)
 
@@ -800,7 +806,7 @@ export function SettingsView({ onClose, onConfigSaved, onMainModelChanged, statu
   ) : activeView === 'keys' ? (
     <KeysSettings onViewChange={openKeysView} view={keysView} />
   ) : activeView === 'billing' ? (
-    <BillingSettings />
+    nousAccountEnabled() ? <BillingSettings /> : <Navigate replace to={SETTINGS_ROUTE} />
   ) : RedesignSettingsPage ? (
     <RedesignSettingsPage />
   ) : activeView === 'web-access' ? (

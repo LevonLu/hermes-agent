@@ -23,6 +23,7 @@ import type { WebAccessTranslations } from '@/i18n/types_gateway_host'
 import { ExternalLink } from '@/lib/external-link'
 import { hostHas } from '@/lib/host-capabilities'
 import { AlertTriangle, Globe, Loader2, Network } from '@/lib/icons'
+import { nousAccountEnabled } from '@/lib/nous-account'
 import { notify, notifyError } from '@/store/notifications'
 import { $connection } from '@/store/session'
 import { usePortalShell } from '@/store/shell-variant'
@@ -132,7 +133,7 @@ async function waitForRestart(restartPid?: number): Promise<WebAccessStatus> {
 export function useWebAccessAvailable(): boolean {
   const connection = useStore($connection)
 
-  return hostHas('webAccessHost') && connection?.mode !== 'remote'
+  return nousAccountEnabled() && hostHas('webAccessHost') && connection?.mode !== 'remote'
 }
 
 export function WebAccessSettings(): ReactElement | null {

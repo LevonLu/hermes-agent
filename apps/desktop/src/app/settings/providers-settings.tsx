@@ -28,6 +28,7 @@ import {
   openExternalLink
 } from '@/lib/external-open'
 import { Check, ChevronDown, ChevronRight, KeyRound, Loader2, Terminal, Trash2 } from '@/lib/icons'
+import { nousAccountEnabled, providerAvailable } from '@/lib/nous-account'
 import { queryClient } from '@/lib/query-client'
 import { normalize } from '@/lib/text'
 import { cn } from '@/lib/utils'
@@ -45,7 +46,7 @@ import { CliLoginAccounts } from './cli-login-accounts'
 import { isKeyVar, type KeyRowProps, ProviderKeyRows } from './credential-key-ui'
 import { CustomEndpointsSettings } from './custom-endpoints-settings'
 import { SettingsCategoryHeading, useEnvCredentials } from './env-credentials'
-import { providerGroup, providerMeta, providerPriority } from './helpers'
+import { credentialAvailable, providerGroup, providerMeta, providerPriority } from './helpers'
 import { LocalModelsSettings } from './local-models-settings'
 import { SettingsContent, SettingsSkeleton } from './primitives'
 import { SettingsProfileScope, settingsScopeProfile, useSettingsRequestScope } from './profile-scope'
@@ -143,7 +144,7 @@ function buildProviderKeyGroups(vars: Record<string, EnvVarInfo>): ProviderKeyGr
       // the same identity the CLI picker uses; fall back to the prefix guess.
       const name = scopedInfo.provider_label?.trim() || scopedInfo.provider?.trim() || providerGroup(key)
 
-      if (name === 'Other') {
+      if (name === 'Other' || !credentialAvailable(key, scopedInfo)) {
         continue
       }
 
@@ -381,7 +382,7 @@ function OAuthPicker({
   // Both lists preserve `sortProviders` order (curated priority, then name).
   const connected = rest.filter(isConnected)
   const others = rest.filter(p => !isConnected(p))
-  const collapsible = others.length > 0
+  const collapsible = others.length > 0 && (nousAccountEnabled() || connected.length > 0)
   const showOthers = !collapsible || showAll
 
   if (redesign) {
@@ -845,7 +846,7 @@ function useOAuthProviders(requestScope: Parameters<typeof listOAuthProviders>[0
     const result = await listOAuthProviders(requestScope)
 
     if (seq === refreshSeqRef.current) {
-      setProviders(result.providers)
+      setProviders(result.providers.filter(provider => providerAvailable(provider.id)))
     }
   }, [requestScope])
 
